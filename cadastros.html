@@ -34,11 +34,99 @@
   .btn-danger { background: var(--danger); color: white; padding: 4px 10px; font-size: 12px; height: 28px; }
   .btn-edit { background: #6b7280; color: white; padding: 4px 10px; font-size: 12px; margin-right: 4px; height: 28px; }
   .btn-dup { background: #059669; color: white; padding: 4px 10px; font-size: 12px; margin-right: 4px; height: 28px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  th { background: #f9fafb; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; }
-  tr:last-child td { border-bottom: none; }
-  .empty { color: var(--muted); font-size: 14px; padding: 20px; text-align: center; }
+  
+  /* ===== NOVOS ESTILOS EM CARDS ===== */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .item-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: box-shadow .15s, transform .15s;
+    border-left: 4px solid var(--primary);
+  }
+  .item-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px);
+  }
+  .item-card.escola { border-left-color: #2563eb; }
+  .item-card.disciplina { border-left-color: #7c3aed; }
+  .item-card.turma { border-left-color: #0891b2; }
+  .item-card.oferta { border-left-color: #059669; }
+  .item-card.professor { border-left-color: #ea580c; }
+  
+  .item-card .card-title {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+    margin: 0;
+    line-height: 1.3;
+  }
+  .item-card .card-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+  }
+  .item-card .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .item-card .card-meta span {
+    background: #f3f4f6;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .item-card .card-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .item-card .card-actions .btn { flex: 1; }
+  .item-card .badge {
+    display: inline-block;
+    background: #eff6ff;
+    color: var(--primary);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .item-card .badge-green {
+    background: #ecfdf5;
+    color: #059669;
+  }
+  .item-card .lesson-input {
+    width: 70px;
+    padding: 4px 6px;
+    text-align: center;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .empty-state {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 30px;
+    text-align: center;
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+  }
+  /* ================================== */
+
   .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: white; padding: 12px 20px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10000; }
   .toast.show { opacity: 1; } .toast.error { background: var(--danger); }
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 9999; }
@@ -51,6 +139,10 @@
   .ts-control { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 6px; display: flex; align-items: center; }
   .ts-dropdown { font-size: 14px; width: 100%; min-width: 280px; } 
   .ts-dropdown .option { padding: 8px 12px; }
+  
+  @media (max-width: 600px) {
+    .cards-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -84,9 +176,7 @@
         <button class="btn btn-primary" onclick="addEscola()">Adicionar</button>
       </div>
     </div>
-    <div class="card">
-      <table><thead><tr><th>Nome</th><th>Nome curto</th><th style="width:160px">Ações</th></tr></thead><tbody id="lista-escolas"></tbody></table>
-    </div>
+    <div class="cards-grid" id="lista-escolas"></div>
   </section>
 
   <section class="panel" id="panel-disciplinas">
@@ -96,9 +186,7 @@
         <button class="btn btn-primary" onclick="addDisciplina()">Adicionar</button>
       </div>
     </div>
-    <div class="card">
-      <table><thead><tr><th>Nome</th><th style="width:80px">Ações</th></tr></thead><tbody id="lista-disciplinas"></tbody></table>
-    </div>
+    <div class="cards-grid" id="lista-disciplinas"></div>
   </section>
 
   <section class="panel" id="panel-turmas">
@@ -110,14 +198,7 @@
         <button class="btn btn-primary" onclick="addTurma()">Adicionar</button>
       </div>
     </div>
-    <div class="card">
-      <table>
-        <thead>
-          <tr><th>Escola</th><th>Turma</th><th>Período</th><th style="width:160px">Ações</th></tr>
-        </thead>
-        <tbody id="lista-turmas"></tbody>
-      </table>
-    </div>
+    <div class="cards-grid" id="lista-turmas"></div>
   </section>
 
   <section class="panel" id="panel-ofertas">
@@ -135,20 +216,9 @@
     </div>
     <div class="card">
       <div style="margin-bottom: 12px; display: flex; gap: 10px;">
-        <input type="text" id="filtro-tabela" placeholder="🔍 Buscar na tabela por escola, turma ou disciplina..." onkeyup="renderOfertas()" style="flex: 1; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;" />
+        <input type="text" id="filtro-tabela" placeholder="🔍 Buscar por escola, turma ou disciplina..." onkeyup="renderOfertas()" style="flex: 1; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;" />
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Escola</th>
-            <th>Turma</th>
-            <th>Disciplina</th>
-            <th style="width: 100px;">Aulas</th>
-            <th style="width:180px">Ações</th>
-          </tr>
-        </thead>
-        <tbody id="lista-ofertas"></tbody>
-      </table>
+      <div class="cards-grid" id="lista-ofertas"></div>
     </div>
   </section>
 
@@ -163,9 +233,7 @@
         <button class="btn btn-primary" onclick="addProfessor()">Adicionar</button>
       </div>
     </div>
-    <div class="card">
-      <table><thead><tr><th>Nome</th><th>E-mail</th><th>RG</th><th>CPF</th><th>Disciplina</th><th style="width:160px">Ações</th></tr></thead><tbody id="lista-professores"></tbody></table>
-    </div>
+    <div class="cards-grid" id="lista-professores"></div>
   </section>
 </div>
 
@@ -185,7 +253,6 @@
   </div>
 </div>
 
-<!-- NOVO MODAL: Editar Turma -->
 <div class="modal-bg" id="modal-turma">
   <div class="modal">
     <h3>Editar turma</h3>
@@ -331,7 +398,6 @@ function preencherSelects() {
   $('edit-prof-disciplina').innerHTML = disciplinas.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
   new TomSelect('#edit-prof-disciplina', { create: false, sortField: 'text' });
 
-  // Inicializa o select da Escola no Modal de Editar Turma
   if ($('edit-turma-escola').tomselect) $('edit-turma-escola').tomselect.destroy();
   $('edit-turma-escola').innerHTML = escolas.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
   new TomSelect('#edit-turma-escola', { create: false, sortField: 'text' });
@@ -355,36 +421,51 @@ function atualizarTurmasOferta() {
   new TomSelect('#oferta-turma', { create: false, sortField: 'text' });
 }
 
+/* ============ RENDERS EM CARDS ============ */
+
 function renderEscolas() {
   $('lista-escolas').innerHTML = escolas.length
-    ? escolas.map(e => `<tr>
-        <td>${esc(e.name)}</td>
-        <td>${esc(e.short_name || '—')}</td>
-        <td>
-          <button class="btn btn-edit" onclick="abrirEdicaoEscola('${e.id}')">Editar</button>
-          <button class="btn btn-danger" onclick="delEscola('${e.id}')">Excluir</button>
-        </td>
-      </tr>`).join('')
-    : '<tr><td colspan="3" class="empty">Nenhuma escola cadastrada.</td></tr>';
+    ? escolas.map(e => `
+        <div class="item-card escola">
+          <div class="card-title">${esc(e.name)}</div>
+          <div class="card-meta">
+            <span>🏷️ ${esc(e.short_name || 'Sem nome curto')}</span>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-edit" onclick="abrirEdicaoEscola('${e.id}')">Editar</button>
+            <button class="btn btn-danger" onclick="delEscola('${e.id}')">Excluir</button>
+          </div>
+        </div>`).join('')
+    : '<div class="empty-state">Nenhuma escola cadastrada.</div>';
 }
+
 function renderDisciplinas() {
   $('lista-disciplinas').innerHTML = disciplinas.length
-    ? disciplinas.map(d => `<tr><td>${esc(d.name)}</td><td><button class="btn btn-danger" onclick="delDisciplina('${d.id}')">Excluir</button></td></tr>`).join('')
-    : '<tr><td colspan="2" class="empty">Nenhuma disciplina cadastrada.</td></tr>';
+    ? disciplinas.map(d => `
+        <div class="item-card disciplina">
+          <div class="card-title">${esc(d.name)}</div>
+          <div class="card-actions">
+            <button class="btn btn-danger" onclick="delDisciplina('${d.id}')">Excluir</button>
+          </div>
+        </div>`).join('')
+    : '<div class="empty-state">Nenhuma disciplina cadastrada.</div>';
 }
+
 function renderTurmas() {
-  // AQUI FOI ADICIONADO O BOTÃO DE EDITAR TURMA
   $('lista-turmas').innerHTML = turmas.length
-    ? turmas.map(t => `<tr>
-        <td>${esc(t.schools?.name)}</td>
-        <td>${esc(t.name)}</td>
-        <td>${esc(t.period)}</td>
-        <td>
-          <button class="btn btn-edit" onclick="abrirEdicaoTurma('${t.id}')">Editar</button>
-          <button class="btn btn-danger" onclick="delTurma('${t.id}')">Excluir</button>
-        </td>
-      </tr>`).join('')
-    : '<tr><td colspan="4" class="empty">Nenhuma turma cadastrada.</td></tr>';
+    ? turmas.map(t => `
+        <div class="item-card turma">
+          <div class="card-title">${esc(t.name)}</div>
+          <div class="card-subtitle">${esc(t.schools?.name)}</div>
+          <div class="card-meta">
+            <span>🕐 ${esc(t.period)}</span>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-edit" onclick="abrirEdicaoTurma('${t.id}')">Editar</button>
+            <button class="btn btn-danger" onclick="delTurma('${t.id}')">Excluir</button>
+          </div>
+        </div>`).join('')
+    : '<div class="empty-state">Nenhuma turma cadastrada.</div>';
 }
 
 function renderOfertas() {
@@ -397,38 +478,50 @@ function renderOfertas() {
   });
 
   $('lista-ofertas').innerHTML = listaFiltrada.length
-    ? listaFiltrada.map(o => `<tr>
-        <td>${esc(o.classes?.schools?.name)}</td>
-        <td>${esc(o.classes?.name)} (${esc(o.classes?.period)})</td>
-        <td>${esc(o.disciplines?.name)}</td>
-        <td>
-          <input type="number" min="1" value="${o.lesson_count}" style="width: 70px; padding: 4px; text-align: center; border: 1px solid #d1d5db; border-radius: 4px;" onchange="updateOferta('${o.id}', this.value)">
-        </td>
-        <td>
-          <button class="btn btn-dup" onclick="abrirModalDuplicar('${o.classes?.id}')">Duplicar</button>
-          <button class="btn btn-danger" onclick="delOferta('${o.id}')">Excluir</button>
-        </td>
-      </tr>`).join('')
-    : '<tr><td colspan="5" class="empty">Nenhuma oferta encontrada.</td></tr>';
+    ? listaFiltrada.map(o => `
+        <div class="item-card oferta">
+          <div class="card-title">${esc(o.disciplines?.name)}</div>
+          <div class="card-subtitle">${esc(o.classes?.schools?.name)}</div>
+          <div class="card-meta">
+            <span>👥 ${esc(o.classes?.name)}</span>
+            <span>🕐 ${esc(o.classes?.period)}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+            <label style="margin:0; font-size:12px;">Aulas/sem:</label>
+            <input type="number" min="1" value="${o.lesson_count}" class="lesson-input"
+                   onchange="updateOferta('${o.id}', this.value)">
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-dup" onclick="abrirModalDuplicar('${o.classes?.id}')">Duplicar</button>
+            <button class="btn btn-danger" onclick="delOferta('${o.id}')">Excluir</button>
+          </div>
+        </div>`).join('')
+    : '<div class="empty-state">Nenhuma oferta encontrada.</div>';
 }
 
 function renderProfessores() {
   $('lista-professores').innerHTML = professores.length
-    ? professores.map(p => `<tr>
-        <td>${esc(p.full_name)}</td>
-        <td>${esc(p.email || '—')}</td>
-        <td>${esc(p.rg || '—')}</td>
-        <td>${esc(p.cpf || '—')}</td>
-        <td>${esc(p.disciplines?.name || '—')}</td>
-        <td>
-          <button class="btn btn-edit" onclick="abrirEdicaoProf('${p.id}')">Editar</button>
-          <button class="btn btn-danger" onclick="delProfessor('${p.id}')">Excluir</button>
-        </td>
-      </tr>`).join('')
-    : '<tr><td colspan="6" class="empty">Nenhum professor cadastrado.</td></tr>';
+    ? professores.map(p => `
+        <div class="item-card professor">
+          <div class="card-title">${esc(p.full_name)}</div>
+          <div class="card-subtitle">${esc(p.email || '—')}</div>
+          <div class="card-meta">
+            <span>RG: ${esc(p.rg || '—')}</span>
+            <span>CPF: ${esc(p.cpf || '—')}</span>
+          </div>
+          <div class="card-meta">
+            <span class="badge">${esc(p.disciplines?.name || 'Sem disciplina')}</span>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-edit" onclick="abrirEdicaoProf('${p.id}')">Editar</button>
+            <button class="btn btn-danger" onclick="delProfessor('${p.id}')">Excluir</button>
+          </div>
+        </div>`).join('')
+    : '<div class="empty-state">Nenhum professor cadastrado.</div>';
 }
 
-// --- Ações CRUD ---
+/* ============ Ações CRUD (inalteradas) ============ */
+
 async function addEscola() {
   const name = $('escola-nome').value.trim();
   const short_name = $('escola-short').value.trim() || null;
@@ -493,7 +586,6 @@ async function delTurma(id) {
   toast('Turma removida'); carregarTudo();
 }
 
-// --- NOVAS FUNÇÕES DE EDIÇÃO DE TURMA ---
 function abrirEdicaoTurma(id) {
   const t = turmas.find(x => x.id === id);
   if (!t) return;
@@ -530,9 +622,7 @@ async function salvarEdicaoTurma() {
   toast('Turma atualizada com sucesso!');
   carregarTudo();
 }
-// -----------------------------------------
 
-// --- Ofertas ---
 async function addOferta() {
   const class_id = $('oferta-turma').tomselect.getValue();
   const discipline_ids = $('oferta-disciplina').tomselect.getValue();
@@ -573,7 +663,6 @@ async function delOferta(id) {
   toast('Oferta removida'); carregarTudo();
 }
 
-// --- Duplicar Ofertas ---
 function abrirModalDuplicar(classId) {
   const turmaOrigem = turmas.find(t => t.id === classId);
   if (!turmaOrigem) return;
@@ -633,7 +722,6 @@ async function confirmarDuplicar() {
   carregarTudo();
 }
 
-// --- Professores ---
 async function addProfessor() {
   const full_name = $('prof-nome').value.trim();
   const email = $('prof-email').value.trim() || null;
