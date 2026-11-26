@@ -31,29 +31,46 @@
   input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: white; }
   button.btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; height: 38px; }
   .btn-primary { background: var(--primary); color: white; } .btn-primary:hover { background: var(--primary-dark); }
-  .btn-danger { background: var(--danger); color: white; padding: 4px 10px; font-size: 12px; height: 28px; }
-  .btn-edit { background: #6b7280; color: white; padding: 4px 10px; font-size: 12px; margin-right: 4px; height: 28px; }
-  .btn-dup { background: #059669; color: white; padding: 4px 10px; font-size: 12px; margin-right: 4px; height: 28px; }
-  
-  /* ===== NOVOS ESTILOS EM CARDS ===== */
+
+  /* ===== BOTÕES DOS CARDS (menores e discretos) ===== */
+  .btn-card {
+    padding: 3px 8px;
+    font-size: 11px;
+    height: 24px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: #f9fafb;
+    color: var(--muted);
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .btn-card:hover { background: #f3f4f6; color: var(--text); border-color: #d1d5db; }
+  .btn-card.edit:hover { color: var(--primary); border-color: var(--primary); }
+  .btn-card.dup:hover { color: #059669; border-color: #059669; }
+  .btn-card.danger:hover { color: var(--danger); border-color: var(--danger); background: #fef2f2; }
+  /* ================================================= */
+
+  /* ===== CARDS (menores) ===== */
   .cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
   }
   .item-card {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 14px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
     transition: box-shadow .15s, transform .15s;
-    border-left: 4px solid var(--primary);
+    border-left: 3px solid var(--primary);
   }
   .item-card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    box-shadow: 0 3px 10px rgba(0,0,0,.07);
     transform: translateY(-1px);
   }
   .item-card.escola { border-left-color: #2563eb; }
@@ -64,56 +81,52 @@
   
   .item-card .card-title {
     font-weight: 600;
-    font-size: 15px;
+    font-size: 13.5px;
     color: var(--text);
     margin: 0;
     line-height: 1.3;
   }
   .item-card .card-subtitle {
-    font-size: 12px;
+    font-size: 11.5px;
     color: var(--muted);
     margin: 0;
+    line-height: 1.3;
   }
   .item-card .card-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    font-size: 12px;
+    gap: 4px;
+    font-size: 11px;
     color: var(--muted);
   }
   .item-card .card-meta span {
     background: #f3f4f6;
-    padding: 2px 8px;
-    border-radius: 4px;
+    padding: 1px 6px;
+    border-radius: 3px;
   }
   .item-card .card-actions {
     display: flex;
-    gap: 6px;
-    margin-top: auto;
-    padding-top: 8px;
+    gap: 4px;
+    margin-top: 6px;
+    padding-top: 6px;
     border-top: 1px solid var(--border);
   }
-  .item-card .card-actions .btn { flex: 1; }
   .item-card .badge {
     display: inline-block;
     background: #eff6ff;
     color: var(--primary);
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 10.5px;
     font-weight: 600;
   }
-  .item-card .badge-green {
-    background: #ecfdf5;
-    color: #059669;
-  }
   .item-card .lesson-input {
-    width: 70px;
-    padding: 4px 6px;
+    width: 54px;
+    padding: 2px 4px;
     text-align: center;
     border: 1px solid #d1d5db;
     border-radius: 4px;
-    font-size: 13px;
+    font-size: 12px;
   }
   .empty-state {
     grid-column: 1 / -1;
@@ -125,7 +138,19 @@
     border: 1px dashed var(--border);
     border-radius: 8px;
   }
-  /* ================================== */
+  .search-bar {
+    margin-bottom: 12px;
+    display: flex;
+    gap: 10px;
+  }
+  .search-bar input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  /* =========================== */
 
   .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: white; padding: 12px 20px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10000; }
   .toast.show { opacity: 1; } .toast.error { background: var(--danger); }
@@ -198,7 +223,12 @@
         <button class="btn btn-primary" onclick="addTurma()">Adicionar</button>
       </div>
     </div>
-    <div class="cards-grid" id="lista-turmas"></div>
+    <div class="card">
+      <div class="search-bar">
+        <input type="text" id="filtro-turmas" placeholder="🔍 Buscar por escola, turma ou período..." onkeyup="renderTurmas()" />
+      </div>
+      <div class="cards-grid" id="lista-turmas"></div>
+    </div>
   </section>
 
   <section class="panel" id="panel-ofertas">
@@ -215,8 +245,8 @@
       </div>
     </div>
     <div class="card">
-      <div style="margin-bottom: 12px; display: flex; gap: 10px;">
-        <input type="text" id="filtro-tabela" placeholder="🔍 Buscar por escola, turma ou disciplina..." onkeyup="renderOfertas()" style="flex: 1; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;" />
+      <div class="search-bar">
+        <input type="text" id="filtro-tabela" placeholder="🔍 Buscar por escola, turma ou disciplina..." onkeyup="renderOfertas()" />
       </div>
       <div class="cards-grid" id="lista-ofertas"></div>
     </div>
@@ -233,7 +263,12 @@
         <button class="btn btn-primary" onclick="addProfessor()">Adicionar</button>
       </div>
     </div>
-    <div class="cards-grid" id="lista-professores"></div>
+    <div class="card">
+      <div class="search-bar">
+        <input type="text" id="filtro-professores" placeholder="🔍 Buscar por nome, e-mail, RG, CPF ou disciplina..." onkeyup="renderProfessores()" />
+      </div>
+      <div class="cards-grid" id="lista-professores"></div>
+    </div>
   </section>
 </div>
 
@@ -432,8 +467,8 @@ function renderEscolas() {
             <span>🏷️ ${esc(e.short_name || 'Sem nome curto')}</span>
           </div>
           <div class="card-actions">
-            <button class="btn btn-edit" onclick="abrirEdicaoEscola('${e.id}')">Editar</button>
-            <button class="btn btn-danger" onclick="delEscola('${e.id}')">Excluir</button>
+            <button class="btn-card edit" onclick="abrirEdicaoEscola('${e.id}')">Editar</button>
+            <button class="btn-card danger" onclick="delEscola('${e.id}')">Excluir</button>
           </div>
         </div>`).join('')
     : '<div class="empty-state">Nenhuma escola cadastrada.</div>';
@@ -445,15 +480,23 @@ function renderDisciplinas() {
         <div class="item-card disciplina">
           <div class="card-title">${esc(d.name)}</div>
           <div class="card-actions">
-            <button class="btn btn-danger" onclick="delDisciplina('${d.id}')">Excluir</button>
+            <button class="btn-card danger" onclick="delDisciplina('${d.id}')">Excluir</button>
           </div>
         </div>`).join('')
     : '<div class="empty-state">Nenhuma disciplina cadastrada.</div>';
 }
 
 function renderTurmas() {
-  $('lista-turmas').innerHTML = turmas.length
-    ? turmas.map(t => `
+  const termo = $('filtro-turmas') ? $('filtro-turmas').value.toLowerCase() : '';
+  
+  const listaFiltrada = turmas.filter(t => {
+    if (!termo) return true;
+    const txt = `${t.schools?.name || ''} ${t.name || ''} ${t.period || ''}`.toLowerCase();
+    return txt.includes(termo);
+  });
+
+  $('lista-turmas').innerHTML = listaFiltrada.length
+    ? listaFiltrada.map(t => `
         <div class="item-card turma">
           <div class="card-title">${esc(t.name)}</div>
           <div class="card-subtitle">${esc(t.schools?.name)}</div>
@@ -461,11 +504,11 @@ function renderTurmas() {
             <span>🕐 ${esc(t.period)}</span>
           </div>
           <div class="card-actions">
-            <button class="btn btn-edit" onclick="abrirEdicaoTurma('${t.id}')">Editar</button>
-            <button class="btn btn-danger" onclick="delTurma('${t.id}')">Excluir</button>
+            <button class="btn-card edit" onclick="abrirEdicaoTurma('${t.id}')">Editar</button>
+            <button class="btn-card danger" onclick="delTurma('${t.id}')">Excluir</button>
           </div>
         </div>`).join('')
-    : '<div class="empty-state">Nenhuma turma cadastrada.</div>';
+    : '<div class="empty-state">Nenhuma turma encontrada.</div>';
 }
 
 function renderOfertas() {
@@ -486,22 +529,30 @@ function renderOfertas() {
             <span>👥 ${esc(o.classes?.name)}</span>
             <span>🕐 ${esc(o.classes?.period)}</span>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
-            <label style="margin:0; font-size:12px;">Aulas/sem:</label>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:2px;">
+            <label style="margin:0; font-size:11px;">Aulas/sem:</label>
             <input type="number" min="1" value="${o.lesson_count}" class="lesson-input"
                    onchange="updateOferta('${o.id}', this.value)">
           </div>
           <div class="card-actions">
-            <button class="btn btn-dup" onclick="abrirModalDuplicar('${o.classes?.id}')">Duplicar</button>
-            <button class="btn btn-danger" onclick="delOferta('${o.id}')">Excluir</button>
+            <button class="btn-card dup" onclick="abrirModalDuplicar('${o.classes?.id}')">Duplicar</button>
+            <button class="btn-card danger" onclick="delOferta('${o.id}')">Excluir</button>
           </div>
         </div>`).join('')
     : '<div class="empty-state">Nenhuma oferta encontrada.</div>';
 }
 
 function renderProfessores() {
-  $('lista-professores').innerHTML = professores.length
-    ? professores.map(p => `
+  const termo = $('filtro-professores') ? $('filtro-professores').value.toLowerCase() : '';
+  
+  const listaFiltrada = professores.filter(p => {
+    if (!termo) return true;
+    const txt = `${p.full_name || ''} ${p.email || ''} ${p.rg || ''} ${p.cpf || ''} ${p.disciplines?.name || ''}`.toLowerCase();
+    return txt.includes(termo);
+  });
+
+  $('lista-professores').innerHTML = listaFiltrada.length
+    ? listaFiltrada.map(p => `
         <div class="item-card professor">
           <div class="card-title">${esc(p.full_name)}</div>
           <div class="card-subtitle">${esc(p.email || '—')}</div>
@@ -513,14 +564,14 @@ function renderProfessores() {
             <span class="badge">${esc(p.disciplines?.name || 'Sem disciplina')}</span>
           </div>
           <div class="card-actions">
-            <button class="btn btn-edit" onclick="abrirEdicaoProf('${p.id}')">Editar</button>
-            <button class="btn btn-danger" onclick="delProfessor('${p.id}')">Excluir</button>
+            <button class="btn-card edit" onclick="abrirEdicaoProf('${p.id}')">Editar</button>
+            <button class="btn-card danger" onclick="delProfessor('${p.id}')">Excluir</button>
           </div>
         </div>`).join('')
-    : '<div class="empty-state">Nenhum professor cadastrado.</div>';
+    : '<div class="empty-state">Nenhum professor encontrado.</div>';
 }
 
-/* ============ Ações CRUD (inalteradas) ============ */
+/* ============ Ações CRUD ============ */
 
 async function addEscola() {
   const name = $('escola-nome').value.trim();
