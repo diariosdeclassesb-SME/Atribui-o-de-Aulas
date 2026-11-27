@@ -32,125 +32,44 @@
   button.btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; height: 38px; }
   .btn-primary { background: var(--primary); color: white; } .btn-primary:hover { background: var(--primary-dark); }
 
-  /* ===== BOTÕES DOS CARDS (menores e discretos) ===== */
   .btn-card {
-    padding: 3px 8px;
-    font-size: 11px;
-    height: 24px;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-    background: #f9fafb;
-    color: var(--muted);
-    cursor: pointer;
-    font-weight: 500;
-    white-space: nowrap;
+    padding: 3px 8px; font-size: 11px; height: 24px; border-radius: 4px;
+    border: 1px solid var(--border); background: #f9fafb; color: var(--muted);
+    cursor: pointer; font-weight: 500; white-space: nowrap;
     transition: background .12s, color .12s, border-color .12s;
   }
   .btn-card:hover { background: #f3f4f6; color: var(--text); border-color: #d1d5db; }
   .btn-card.edit:hover { color: var(--primary); border-color: var(--primary); }
   .btn-card.dup:hover { color: #059669; border-color: #059669; }
   .btn-card.danger:hover { color: var(--danger); border-color: var(--danger); background: #fef2f2; }
-  /* ================================================= */
 
-  /* ===== CARDS (menores) ===== */
   .cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 10px;
   }
   .item-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    transition: box-shadow .15s, transform .15s;
-    border-left: 3px solid var(--primary);
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+    transition: box-shadow .15s, transform .15s; border-left: 3px solid var(--primary);
   }
-  .item-card:hover {
-    box-shadow: 0 3px 10px rgba(0,0,0,.07);
-    transform: translateY(-1px);
-  }
+  .item-card:hover { box-shadow: 0 3px 10px rgba(0,0,0,.07); transform: translateY(-1px); }
   .item-card.escola { border-left-color: #2563eb; }
   .item-card.disciplina { border-left-color: #7c3aed; }
   .item-card.turma { border-left-color: #0891b2; }
   .item-card.oferta { border-left-color: #059669; }
   .item-card.professor { border-left-color: #ea580c; }
   
-  .item-card .card-title {
-    font-weight: 600;
-    font-size: 13.5px;
-    color: var(--text);
-    margin: 0;
-    line-height: 1.3;
-  }
-  .item-card .card-subtitle {
-    font-size: 11.5px;
-    color: var(--muted);
-    margin: 0;
-    line-height: 1.3;
-  }
-  .item-card .card-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .item-card .card-meta span {
-    background: #f3f4f6;
-    padding: 1px 6px;
-    border-radius: 3px;
-  }
-  .item-card .card-actions {
-    display: flex;
-    gap: 4px;
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--border);
-  }
-  .item-card .badge {
-    display: inline-block;
-    background: #eff6ff;
-    color: var(--primary);
-    padding: 1px 7px;
-    border-radius: 10px;
-    font-size: 10.5px;
-    font-weight: 600;
-  }
-  .item-card .lesson-input {
-    width: 54px;
-    padding: 2px 4px;
-    text-align: center;
-    border: 1px solid #d1d5db;
-    border-radius: 4px;
-    font-size: 12px;
-  }
-  .empty-state {
-    grid-column: 1 / -1;
-    color: var(--muted);
-    font-size: 14px;
-    padding: 30px;
-    text-align: center;
-    background: var(--card);
-    border: 1px dashed var(--border);
-    border-radius: 8px;
-  }
-  .search-bar {
-    margin-bottom: 12px;
-    display: flex;
-    gap: 10px;
-  }
-  .search-bar input {
-    flex: 1;
-    padding: 8px 10px;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    font-size: 14px;
-  }
-  /* =========================== */
+  .item-card .card-title { font-weight: 600; font-size: 13.5px; color: var(--text); margin: 0; line-height: 1.3; }
+  .item-card .card-subtitle { font-size: 11.5px; color: var(--muted); margin: 0; line-height: 1.3; }
+  .item-card .card-meta { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; color: var(--muted); }
+  .item-card .card-meta span { background: #f3f4f6; padding: 1px 6px; border-radius: 3px; }
+  .item-card .card-actions { display: flex; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .item-card .badge { display: inline-block; background: #eff6ff; color: var(--primary); padding: 1px 7px; border-radius: 10px; font-size: 10.5px; font-weight: 600; }
+  .item-card .lesson-input { width: 54px; padding: 2px 4px; text-align: center; border: 1px solid #d1d5db; border-radius: 4px; font-size: 12px; }
+  .empty-state { grid-column: 1 / -1; color: var(--muted); font-size: 14px; padding: 30px; text-align: center; background: var(--card); border: 1px dashed var(--border); border-radius: 8px; }
+  .search-bar { margin-bottom: 12px; display: flex; gap: 10px; }
+  .search-bar input { flex: 1; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
 
   .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: white; padding: 12px 20px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10000; }
   .toast.show { opacity: 1; } .toast.error { background: var(--danger); }
@@ -161,7 +80,7 @@
   .modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
   
   .ts-wrapper { width: 100%; min-width: 220px; }
-  .ts-control { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 6px; display: flex; align-items: center; }
+  .ts-control { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 6px; display: flex; align-items: center; flex-wrap: wrap; }
   .ts-dropdown { font-size: 14px; width: 100%; min-width: 280px; } 
   .ts-dropdown .option { padding: 8px 12px; }
   
@@ -234,15 +153,24 @@
   <section class="panel" id="panel-ofertas">
     <div class="card">
       <div class="form-row">
-        <div><label>1. Escola</label><select id="oferta-escola" onchange="atualizarTurmasOferta()" placeholder="Buscar escola..."></select></div>
-        <div><label>2. Turma</label><select id="oferta-turma" placeholder="Escolha a escola primeiro..."></select></div>
         <div>
-          <label>3. Disciplinas (Uma ou várias)</label>
+          <label>1. Escola(s)</label>
+          <select id="oferta-escola" multiple placeholder="Selecione uma ou mais escolas..."></select>
+        </div>
+        <div>
+          <label>2. Turma(s)</label>
+          <select id="oferta-turma" multiple placeholder="Escolha a(s) escola(s) primeiro..."></select>
+        </div>
+        <div>
+          <label>3. Disciplinas (uma ou várias)</label>
           <select id="oferta-disciplina" multiple></select>
         </div>
         <div><label>4. Aulas semanais</label><input id="oferta-aulas" type="number" min="1" value="1" /></div>
         <button class="btn btn-primary" onclick="addOferta()">Adicionar</button>
       </div>
+      <p style="font-size:12px; color:var(--muted); margin:10px 0 0;">
+        💡 Será criada uma oferta para cada combinação de <strong>turma × disciplina</strong> selecionada.
+      </p>
     </div>
     <div class="card">
       <div class="search-bar">
@@ -413,13 +341,27 @@ function preencherSelects() {
   $('turma-escola').innerHTML = escolas.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
   new TomSelect('#turma-escola', { create: false, sortField: 'text' });
 
+  /* ===== OFERTAS: escolas e turmas agora são múltiplas ===== */
   if ($('oferta-escola').tomselect) $('oferta-escola').tomselect.destroy();
-  $('oferta-escola').innerHTML = '<option value="">Selecione a escola...</option>' + escolas.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
-  new TomSelect('#oferta-escola', { create: false, sortField: 'text' });
+  $('oferta-escola').innerHTML = escolas.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  new TomSelect('#oferta-escola', {
+    plugins: ['remove_button'],
+    maxItems: null,
+    create: false,
+    sortField: 'text',
+    placeholder: 'Selecione uma ou mais escolas...',
+    onChange: atualizarTurmasOferta
+  });
 
   if ($('oferta-turma').tomselect) $('oferta-turma').tomselect.destroy();
-  $('oferta-turma').innerHTML = '<option value="">Escolha a escola primeiro...</option>';
-  new TomSelect('#oferta-turma', { create: false });
+  $('oferta-turma').innerHTML = '';
+  new TomSelect('#oferta-turma', {
+    plugins: ['remove_button'],
+    maxItems: null,
+    create: false,
+    sortField: 'text',
+    placeholder: 'Escolha a(s) escola(s) primeiro...'
+  });
 
   if ($('oferta-disciplina').tomselect) $('oferta-disciplina').tomselect.destroy();
   $('oferta-disciplina').innerHTML = disciplinas.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
@@ -438,22 +380,55 @@ function preencherSelects() {
   new TomSelect('#edit-turma-escola', { create: false, sortField: 'text' });
 }
 
+/* Atualiza as turmas disponíveis com base nas escolas selecionadas (múltiplas) */
 function atualizarTurmasOferta() {
-  const schoolId = $('oferta-escola').tomselect.getValue();
-  
+  const schoolIds = $('oferta-escola').tomselect.getValue();
+  const ids = Array.isArray(schoolIds) ? schoolIds : (schoolIds ? [schoolIds] : []);
+
+  // Preserva as turmas já selecionadas que ainda existam
+  const turmasJaSelecionadas = $('oferta-turma').tomselect
+    ? ($('oferta-turma').tomselect.getValue() || [])
+    : [];
+
   if ($('oferta-turma').tomselect) $('oferta-turma').tomselect.destroy();
 
-  if (!schoolId) {
-    $('oferta-turma').innerHTML = '<option value="">Escolha a escola primeiro...</option>';
-    new TomSelect('#oferta-turma', { create: false });
+  if (ids.length === 0) {
+    $('oferta-turma').innerHTML = '';
+    new TomSelect('#oferta-turma', {
+      plugins: ['remove_button'], maxItems: null, create: false,
+      placeholder: 'Escolha a(s) escola(s) primeiro...'
+    });
     return;
   }
 
-  const turmasDaEscola = turmas.filter(t => t.school_id === schoolId);
-  $('oferta-turma').innerHTML = '<option value="">Selecione a turma...</option>' + 
-    turmasDaEscola.map(t => `<option value="${t.id}">${esc(t.name)} (${esc(t.period)})</option>`).join('');
-  
-  new TomSelect('#oferta-turma', { create: false, sortField: 'text' });
+  // Agrupa turmas por escola para deixar o dropdown organizado
+  let optionsHtml = '';
+  ids.forEach(sid => {
+    const escola = escolas.find(e => e.id === sid);
+    const turmasDaEscola = turmas.filter(t => t.school_id === sid);
+    if (!escola || turmasDaEscola.length === 0) return;
+    optionsHtml += `<optgroup label="${esc(escola.name)}">`;
+    turmasDaEscola.forEach(t => {
+      optionsHtml += `<option value="${t.id}">${esc(t.name)} (${esc(t.period)})</option>`;
+    });
+    optionsHtml += `</optgroup>`;
+  });
+
+  $('oferta-turma').innerHTML = optionsHtml;
+  const ts = new TomSelect('#oferta-turma', {
+    plugins: ['remove_button'],
+    maxItems: null,
+    create: false,
+    sortField: 'text',
+    placeholder: 'Selecione uma ou mais turmas...'
+  });
+
+  // Reaplica as turmas que continuam válidas
+  const idsValidos = new Set(
+    turmas.filter(t => ids.includes(t.school_id)).map(t => t.id)
+  );
+  const manter = turmasJaSelecionadas.filter(id => idsValidos.has(id));
+  if (manter.length) ts.setValue(manter);
 }
 
 /* ============ RENDERS EM CARDS ============ */
@@ -674,23 +649,39 @@ async function salvarEdicaoTurma() {
   carregarTudo();
 }
 
+/* ===== OFERTAS: agora com múltiplas escolas × turmas × disciplinas ===== */
 async function addOferta() {
-  const class_id = $('oferta-turma').tomselect.getValue();
-  const discipline_ids = $('oferta-disciplina').tomselect.getValue();
+  const schoolIds = $('oferta-escola').tomselect.getValue();
+  const classIds  = $('oferta-turma').tomselect.getValue();
+  const discIds   = $('oferta-disciplina').tomselect.getValue();
   const lesson_count = parseInt($('oferta-aulas').value, 10);
-  
-  if (!class_id || discipline_ids.length === 0 || !lesson_count) return toast('Preencha todos os campos', true);
-  
-  const inserts = discipline_ids.map(discId => ({ class_id, discipline_id: discId, lesson_count }));
-  
+
+  const escolasSel = Array.isArray(schoolIds) ? schoolIds : (schoolIds ? [schoolIds] : []);
+  const turmasSel  = Array.isArray(classIds)  ? classIds  : (classIds  ? [classIds]  : []);
+  const discsSel   = Array.isArray(discIds)   ? discIds   : (discIds   ? [discIds]   : []);
+
+  if (escolasSel.length === 0 || turmasSel.length === 0 || discsSel.length === 0 || !lesson_count) {
+    return toast('Selecione ao menos uma escola, uma turma, uma disciplina e as aulas.', true);
+  }
+
+  // Monta todas as combinações turma × disciplina
+  const inserts = [];
+  turmasSel.forEach(cid => {
+    discsSel.forEach(did => {
+      inserts.push({ class_id: cid, discipline_id: did, lesson_count });
+    });
+  });
+
   const { error } = await supabaseClient.from('class_disciplines').insert(inserts);
   if (error) {
-    if (error.code === '23505') return toast('Uma das disciplinas selecionadas já está cadastrada nesta turma.', true);
+    if (error.code === '23505') {
+      return toast('Alguma combinação turma × disciplina já existe. Verifique as duplicatas.', true);
+    }
     return toast(error.message, true);
   }
-  
+
   $('oferta-disciplina').tomselect.clear();
-  toast(`${discipline_ids.length} disciplina(s) vinculada(s) com sucesso!`); 
+  toast(`${inserts.length} oferta(s) criada(s) com sucesso!`);
   carregarTudo();
 }
 
