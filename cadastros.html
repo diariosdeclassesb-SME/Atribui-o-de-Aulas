@@ -71,6 +71,20 @@
   .search-bar { margin-bottom: 12px; display: flex; gap: 10px; }
   .search-bar input { flex: 1; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
 
+  /* ===== DESTAQUE DA TURMA NOS CARDS DE OFERTA ===== */
+  .item-card.oferta .turma-destaque {
+    display: inline-block;
+    background: #dbeafe;         /* azul claro */
+    color: #1e40af;              /* azul escuro */
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  /* ================================================ */
+
   .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: white; padding: 12px 20px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10000; }
   .toast.show { opacity: 1; } .toast.error { background: var(--danger); }
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 9999; }
@@ -83,6 +97,26 @@
   .ts-control { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 6px; display: flex; align-items: center; flex-wrap: wrap; }
   .ts-dropdown { font-size: 14px; width: 100%; min-width: 280px; } 
   .ts-dropdown .option { padding: 8px 12px; }
+
+  /* ===== DESTAQUE DO NOME DA ESCOLA NO DROPDOWN DE TURMAS (Ofertas) ===== */
+  .ts-dropdown .optgroup-header {
+    background: #dbeafe !important;   /* azul claro */
+    color: #1e40af !important;       /* azul escuro */
+    font-weight: 700 !important;
+    font-size: 12px !important;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    padding: 6px 12px !important;
+    border-top: 1px solid #bfdbfe;
+    border-bottom: 1px solid #bfdbfe;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .ts-dropdown .optgroup:first-child .optgroup-header {
+    border-top: none;
+  }
+  /* ==================================================================== */
   
   @media (max-width: 600px) {
     .cards-grid { grid-template-columns: 1fr; }
@@ -136,11 +170,17 @@
   <section class="panel" id="panel-turmas">
     <div class="card">
       <div class="form-row">
-        <div><label>Escola</label><select id="turma-escola"></select></div>
+        <div>
+          <label>Escola(s)</label>
+          <select id="turma-escola" multiple placeholder="Selecione uma ou mais escolas..."></select>
+        </div>
         <div><label>Nome da turma</label><input id="turma-nome" placeholder="Ex: 6º A" /></div>
         <div><label>Período</label><select id="turma-periodo"><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Integral</option></select></div>
         <button class="btn btn-primary" onclick="addTurma()">Adicionar</button>
       </div>
+      <p style="font-size:12px; color:var(--muted); margin:10px 0 0;">
+        💡 Será criada uma turma com o mesmo nome e período em <strong>cada escola selecionada</strong>.
+      </p>
     </div>
     <div class="card">
       <div class="search-bar">
@@ -337,9 +377,16 @@ async function carregarTudo() {
 }
 
 function preencherSelects() {
+  /* ===== TURMAS: escola agora é multi-seleção ===== */
   if ($('turma-escola').tomselect) $('turma-escola').tomselect.destroy();
   $('turma-escola').innerHTML = escolas.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
-  new TomSelect('#turma-escola', { create: false, sortField: 'text' });
+  new TomSelect('#turma-escola', {
+    plugins: ['remove_button'],
+    maxItems: null,
+    create: false,
+    sortField: 'text',
+    placeholder: 'Selecione uma ou mais escolas...'
+  });
 
   /* ===== OFERTAS: escolas e turmas agora são múltiplas ===== */
   if ($('oferta-escola').tomselect) $('oferta-escola').tomselect.destroy();
@@ -500,11 +547,8 @@ function renderOfertas() {
         <div class="item-card oferta">
           <div class="card-title">${esc(o.disciplines?.name)}</div>
           <div class="card-subtitle">${esc(o.classes?.schools?.name)}</div>
-          <div class="card-meta">
-            <span>👥 ${esc(o.classes?.name)}</span>
-            <span>🕐 ${esc(o.classes?.period)}</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:6px; margin-top:2px;">
+          <div class="turma-destaque">👥 ${esc(o.classes?.name)} (${esc(o.classes?.period)})</div>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
             <label style="margin:0; font-size:11px;">Aulas/sem:</label>
             <input type="number" min="1" value="${o.lesson_count}" class="lesson-input"
                    onchange="updateOferta('${o.id}', this.value)">
@@ -594,17 +638,26 @@ async function delDisciplina(id) {
   toast('Disciplina removida'); carregarTudo();
 }
 
+/* ===== TURMAS: agora cria a mesma turma em várias escolas ===== */
 async function addTurma() {
-  const school_id = $('turma-escola').tomselect.getValue();
+  const schoolIds = $('turma-escola').tomselect.getValue();
   const name = $('turma-nome').value.trim();
   const period = $('turma-periodo').value;
-  if (!school_id || !name) return toast('Preencha escola e nome', true);
-  const { error } = await supabaseClient.from('classes').insert({ school_id, name, period });
+
+  const escolasSel = Array.isArray(schoolIds) ? schoolIds : (schoolIds ? [schoolIds] : []);
+
+  if (escolasSel.length === 0 || !name) return toast('Selecione ao menos uma escola e informe o nome da turma', true);
+
+  const inserts = escolasSel.map(sid => ({ school_id: sid, name, period }));
+
+  const { error } = await supabaseClient.from('classes').insert(inserts);
   if (error) return toast(error.message, true);
+
   $('turma-nome').value = '';
-  toast('Turma adicionada com sucesso!'); 
+  toast(`${inserts.length} turma(s) criada(s) com sucesso!`);
   carregarTudo();
 }
+
 async function delTurma(id) {
   if (!confirm('Excluir esta turma?')) return;
   const { error } = await supabaseClient.from('classes').delete().eq('id', id);
@@ -649,7 +702,7 @@ async function salvarEdicaoTurma() {
   carregarTudo();
 }
 
-/* ===== OFERTAS: agora com múltiplas escolas × turmas × disciplinas ===== */
+/* ===== OFERTAS: múltiplas escolas × turmas × disciplinas ===== */
 async function addOferta() {
   const schoolIds = $('oferta-escola').tomselect.getValue();
   const classIds  = $('oferta-turma').tomselect.getValue();
