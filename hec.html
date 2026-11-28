@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>H.E.C. — Horário de Estudo Coletivo</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+<style>
+  :root {
+    --primary: #2563eb; --primary-dark: #1e40af; --danger: #dc2626; --success: #059669;
+    --bg: #f3f4f6; --card: #ffffff; --border: #e5e7eb; --text: #111827; --muted: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 18px; margin: 0; }
+  header nav a { color: var(--text); text-decoration: none; margin-right: 16px; font-size: 14px; }
+  header nav a.active { color: var(--primary); font-weight: 600; }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: white; font-family: inherit; }
+  textarea { resize: vertical; min-height: 60px; }
+  button.btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; height: 38px; }
+  .btn-primary { background: var(--primary); color: white; } .btn-primary:hover { background: var(--primary-dark); }
+  .btn-secondary { background: #6b7280; color: white; } .btn-secondary:hover { background: #4b5563; }
+  .btn-success { background: var(--success); color: white; } .btn-success:hover { background: #047857; }
+  .btn-danger { background: var(--danger); color: white; } .btn-danger:hover { background: #b91c1c; }
+  .btn-card { padding: 3px 8px; font-size: 11px; height: 24px; border-radius: 4px; border: 1px solid var(--border); background: #f9fafb; color: var(--muted); cursor: pointer; font-weight: 500; white-space: nowrap; transition: background .12s, color .12s, border-color .12s; }
+  .btn-card:hover { background: #f3f4f6; color: var(--text); border-color: #d1d5db; }
+  .btn-card.danger:hover { color: var(--danger); border-color: var(--danger); background: #fef2f2; }
+
+  .info-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
+  .info-box strong { font-weight: 700; }
+  .escola-sede { display: inline-block; background: #dbeafe; color: #1e40af; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 6px; }
+
+  .horarios-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .horario-item { display: grid; grid-template-columns: 1.4fr 1fr 1fr 90px; gap: 8px; align-items: end; background: #f9fafb; border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+  .horario-item .campo label { font-size: 11px; }
+  .horario-item .btn-remover { height: 34px; font-size: 12px; }
+  .horario-item .obs-row { grid-column: 1 / -1; }
+  .empty-horarios { color: var(--muted); font-size: 13px; padding: 14px; text-align: center; border: 1px dashed var(--border); border-radius: 6px; }
+
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: white; padding: 12px 20px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10000; }
+  .toast.show { opacity: 1; } .toast.error { background: var(--danger); }
+
+  .ts-wrapper { width: 100%; min-width: 220px; }
+  .ts-control { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 6px; display: flex; align-items: center; flex-wrap: wrap; }
+  .ts-dropdown { font-size: 14px; width: 100%; min-width: 280px; }
+  .ts-dropdown .option { padding: 8px 12px; }
+
+  /* COMPROVANTE */
+  #hec-comprovante { display: none; padding: 20px; font-family: Arial, sans-serif; color: #000; background: #fff; }
+  .comp-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+  .comp-header h2 { margin: 0 0 5px; font-size: 18px; }
+  .comp-header p { margin: 0; font-size: 12px; color: #444; }
+  .comp-info { margin-bottom: 20px; font-size: 14px; }
+  .comp-info p { margin: 4px 0; }
+  table.comp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 30px; }
+  table.comp-table th, table.comp-table td { border: 1px solid #000; padding: 6px 8px; text-align: left; vertical-align: top; }
+  table.comp-table th { background: #f3f4f6; font-weight: bold; }
+  .comp-assinatura { text-align: center; margin-top: 50px; font-size: 12px; }
+  .comp-assinatura .linha { border-top: 1px solid #000; width: 300px; margin: 0 auto 5px; }
+  .comp-obs { font-size: 11px; color: #444; margin-top: 20px; line-height: 1.5; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #hec-comprovante, #hec-comprovante * { visibility: visible; }
+    #hec-comprovante { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+    header, .container { display: none !important; }
+    @page { size: A4 portrait; margin: 15mm; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Sistema de Atribuição de Aulas</h1>
+  <nav>
+    <a href="cadastros.html">Cadastros</a>
+    <a href="atribuicoes.html">Atribuições</a>
+    <a href="hec.html" class="active">H.E.C.</a>
+    <a href="configuracoes.html">Configurações</a>
+    <a href="relatorio.html">Relatório</a>
+    <a href="professor.html">DACA</a>
+    <a href="#" id="logout">Sair</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>Selecione o professor</h2>
+    <div class="form-row">
+      <div>
+        <label>Professor *</label>
+        <select id="hec-professor" placeholder="Buscar professor..."></select>
+      </div>
+      <button class="btn btn-secondary" onclick="carregarDadosProfessor()">Carregar dados</button>
+    </div>
+    <div id="info-professor" style="display:none; margin-top:14px;">
+      <div class="info-box">
+        <div style="margin-bottom:6px;"><strong>Escola Sede:</strong> <span class="escola-sede" id="hec-escola-sede">—</span></div>
+        <div style="font-size:12px;">A escola sede é onde o professor possui o maior número de turmas atribuídas.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="card-horarios" style="display:none;">
+    <h2>Indicação do Horário de Estudo Coletivo — H.E.C.</h2>
+    <p style="font-size:12px; color:var(--muted); margin:0 0 12px;">
+      Informe o dia da semana e o horário em que o professor participará do HEC na escola sede. Você pode adicionar mais de um horário e incluir observações quando necessário.
+    </p>
+
+    <div class="horarios-lista" id="horarios-lista"></div>
+
+    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+      <button class="btn btn-secondary" onclick="adicionarHorario()">+ Adicionar horário</button>
+      <button class="btn btn-primary" onclick="salvarHEC()">💾 Salvar indicação</button>
+      <button class="btn btn-success" onclick="imprimirHEC()">🖨️ Imprimir comprovante</button>
+    </div>
+  </div>
+
+  <div class="card" id="card-salvos" style="display:none;">
+    <h2>Indicações já salvas</h2>
+    <div id="lista-salvos"></div>
+  </div>
+</div>
+
+<!-- COMPROVANTE DE IMPRESSÃO -->
+<div id="hec-comprovante"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://dflzprsopnwgobcxuqfu.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_HAMF9aaI6tEtztq4pXAVPw_PM_9wyad';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = (id) => document.getElementById(id);
+function toast(msg, erro = false) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (erro ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 2500);
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function requireLogin() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) { window.location.href = 'index.html'; return null; }
+  return session;
+}
+async function logout() { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; }
+
+const MAPA_NOMES_CURTOS = {
+  'Creche Municipal "Estudante Renato Cabral Pereira"': 'Creche I',
+  'Creche Municipal "Vereador Benedito Cantinho Braga Filho – Diquito Braga"': 'Creche II',
+  'Creche Municipal "Vereador Benedito Cantinho Braga Filho - Diquito Braga"': 'Creche II',
+  'E.M.E.F. "Barão de Santa Branca"': 'Barão',
+  'E.M.E.F. "Prof.ª Palmyra Martins Rosa Perillo"': 'Palmyra',
+  'E.M.E.F. "Prof.ª Benedita Pereira de Albuquerque"': 'Benedita',
+  'E.M.E.F. "Prof.ª Francisca Rosa Gomes"': 'Rosa Gomes',
+  'E.M.E.F. "Prof.ª Isaura Martins Rosa de Siqueira"': 'Isaura',
+  'E.M.E.I. "Terezinha do Menino Jesus Porto Wuó"': 'Terezinha',
+  'E.M.E.I.F (R) "Prof.ª Maria Apparecida Fonseca"': 'Fonseca',
+  'E.M.E.I.F (R) "Prof.ª Sylvia Cantinho Braga Campos"': 'Sylvia'
+};
+function nomeCurto(nome, shortName) { if (shortName && shortName.trim()) return shortName.trim(); if (MAPA_NOMES_CURTOS[nome]) return MAPA_NOMES_CURTOS[nome]; return nome; }
+
+const DIAS_SEMANA = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+
+let professores = [], assignments = [], ofertas = [], escolas = [];
+let professorSelecionado = null;
+let escolaSede = null;
+let horarios = []; // {dia, inicio, fim, obs, id?}
+
+/* ===== INICIALIZAÇÃO ===== */
+(async () => {
+  const session = await requireLogin();
+  if (!session) return;
+  $('logout').onclick = (e) => { e.preventDefault(); logout(); };
+  await carregarDadosBase();
+})();
+
+async function carregarDadosBase() {
+  const [p, a, o, e] = await Promise.all([
+    supabaseClient.from('teachers').select('*').order('full_name'),
+    supabaseClient.from('assignments').select('*').eq('status', 'Ativo'),
+    supabaseClient.from('class_disciplines').select('*, classes(id, name, period, school_id, schools(id, name, short_name))'),
+    supabaseClient.from('schools').select('*').order('name'),
+  ]);
+  if (p.error) return toast('Erro professores: ' + p.error.message, true);
+  if (a.error) return toast('Erro atribuições: ' + a.error.message, true);
+  if (o.error) return toast('Erro ofertas: ' + o.error.message, true);
+  if (e.error) return toast('Erro escolas: ' + e.error.message, true);
+
+  professores = p.data || [];
+  assignments = a.data || [];
+  ofertas = o.data || [];
+  escolas = e.data || [];
+
+  const sel = $('hec-professor');
+  sel.innerHTML = '<option value="">Selecione...</option>' + professores.map(p => `<option value="${p.id}">${esc(p.full_name)}</option>`).join('');
+  new TomSelect('#hec-professor', { create: false, sortField: 'text', placeholder: 'Buscar professor...' });
+}
+
+/* ===== CARREGAMENTO DO PROFESSOR ===== */
+async function carregarDadosProfessor() {
+  const profId = $('hec-professor').tomselect.getValue();
+  if (!profId) return toast('Selecione um professor', true);
+  professorSelecionado = professores.find(p => p.id === profId);
+  if (!professorSelecionado) return;
+
+  const ativas = assignments.filter(a => a.teacher_id === profId && a.status === 'Ativo');
+  if (ativas.length === 0) {
+    $('info-professor').style.display = 'none';
+    $('card-horarios').style.display = 'none';
+    $('card-salvos').style.display = 'none';
+    return toast('Este professor não possui atribuições ativas. A DACA precisa ser impressa primeiro.', true);
+  }
+
+  const porEscola = {};
+  ativas.forEach(a => {
+    const oferta = ofertas.find(o => o.id === a.class_discipline_id);
+    if (!oferta || !oferta.classes?.school_id) return;
+    const sid = oferta.classes.school_id;
+    if (!porEscola[sid]) porEscola[sid] = { turmas: new Set(), aulas: 0 };
+    porEscola[sid].turmas.add(oferta.classes.id);
+    porEscola[sid].aulas += (oferta.lesson_count || 0);
+  });
+
+  const ranking = Object.entries(porEscola).map(([sid, dados]) => ({
+    sid,
+    turmas: dados.turmas.size,
+    aulas: dados.aulas,
+    nome: escolas.find(e => e.id === sid)?.name || '—',
+    curto: nomeCurto(escolas.find(e => e.id === sid)?.name, escolas.find(e => e.id === sid)?.short_name)
+  })).sort((a, b) => {
+    if (b.turmas !== a.turmas) return b.turmas - a.turmas;
+    if (b.aulas !== a.aulas) return b.aulas - a.aulas;
+    return a.nome.localeCompare(b.nome);
+  });
+
+  escolaSede = ranking[0] || null;
+
+  $('hec-escola-sede').textContent = escolaSede
+    ? `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`
+    : '—';
+  $('info-professor').style.display = 'block';
+
+  await carregarHECSalvo(profId);
+
+  $('card-horarios').style.display = 'block';
+  if (horarios.length === 0) adicionarHorario();
+  renderHorarios();
+}
+
+async function carregarHECSalvo(profId) {
+  const { data, error } = await supabaseClient
+    .from('hec_schedules')
+    .select('*')
+    .eq('teacher_id', profId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    horarios = [];
+    $('card-salvos').style.display = 'none';
+    return;
+  }
+
+  horarios = (data || []).map(h => ({
+    dia: h.weekday,
+    inicio: h.start_time,
+    fim: h.end_time,
+    obs: h.notes || '',
+    id: h.id
+  }));
+
+  if (horarios.length > 0) {
+    $('card-salvos').style.display = 'block';
+    renderSalvos(data || []);
+  } else {
+    $('card-salvos').style.display = 'none';
+  }
+}
+
+function renderSalvos(lista) {
+  $('lista-salvos').innerHTML = lista.map(h => `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:8px 12px; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; font-size:13px; gap:10px;">
+      <div style="flex:1;">
+        <div><strong>${esc(h.weekday)}</strong> — ${esc(h.start_time)} às ${esc(h.end_time)}</div>
+        ${h.notes ? `<div style="font-size:12px; color:var(--muted); margin-top:3px;">📝 ${esc(h.notes)}</div>` : ''}
+      </div>
+      <button class="btn-card danger" onclick="removerHECSalvo('${h.id}')">Remover</button>
+    </div>
+  `).join('');
+}
+
+async function removerHECSalvo(id) {
+  if (!confirm('Remover esta indicação de HEC?')) return;
+  const { error } = await supabaseClient.from('hec_schedules').delete().eq('id', id);
+  if (error) return toast(error.message, true);
+  toast('Indicação removida');
+  await carregarDadosProfessor();
+}
+
+/* ===== HORÁRIOS ===== */
+function adicionarHorario() {
+  horarios.push({ dia: 'Segunda-feira', inicio: '18:00', fim: '19:00', obs: '' });
+  renderHorarios();
+}
+
+function removerHorario(index) {
+  horarios.splice(index, 1);
+  renderHorarios();
+}
+
+function renderHorarios() {
+  const cont = $('horarios-lista');
+  if (horarios.length === 0) {
+    cont.innerHTML = '<div class="empty-horarios">Nenhum horário adicionado. Clique em "+ Adicionar horário".</div>';
+    return;
+  }
+  cont.innerHTML = horarios.map((h, i) => `
+    <div class="horario-item">
+      <div class="campo">
+        <label>Dia da semana</label>
+        <select onchange="horarios[${i}].dia = this.value">
+          ${DIAS_SEMANA.map(d => `<option ${d === h.dia ? 'selected' : ''}>${d}</option>`).join('')}
+        </select>
+      </div>
+      <div class="campo">
+        <label>Início</label>
+        <input type="time" value="${h.inicio}" onchange="horarios[${i}].inicio = this.value">
+      </div>
+      <div class="campo">
+        <label>Fim</label>
+        <input type="time" value="${h.fim}" onchange="horarios[${i}].fim = this.value">
+      </div>
+      <button class="btn btn-danger btn-remover" onclick="removerHorario(${i})">Remover</button>
+      <div class="campo obs-row">
+        <label>Observações (opcional)</label>
+        <textarea placeholder="Ex.: horário sujeito a alteração; professor em formação; etc." onchange="horarios[${i}].obs = this.value">${esc(h.obs || '')}</textarea>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ===== SALVAR ===== */
+async function salvarHEC() {
+  if (!professorSelecionado || !escolaSede) return toast('Carregue um professor com atribuições ativas primeiro', true);
+
+  const validos = horarios.filter(h => h.dia && h.inicio && h.fim && h.inicio < h.fim);
+  if (validos.length === 0) return toast('Informe ao menos um horário válido (início antes do fim)', true);
+
+  const inserts = validos.map(h => ({
+    teacher_id: professorSelecionado.id,
+    school_id: escolaSede.sid,
+    weekday: h.dia,
+    start_time: h.inicio,
+    end_time: h.fim,
+    notes: h.obs?.trim() || null
+  }));
+
+  const { error } = await supabaseClient.from('hec_schedules').insert(inserts);
+  if (error) return toast(error.message, true);
+
+  toast(`${inserts.length} horário(s) salvo(s) com sucesso!`);
+  await carregarDadosProfessor();
+}
+
+/* ===== IMPRIMIR ===== */
+function imprimirHEC() {
+  if (!professorSelecionado || !escolaSede) return toast('Carregue um professor com atribuições ativas primeiro', true);
+  const validos = horarios.filter(h => h.dia && h.inicio && h.fim);
+  if (validos.length === 0) return toast('Adicione ao menos um horário antes de imprimir', true);
+
+  const rows = validos.map(h => `
+    <tr>
+      <td>${esc(h.dia)}</td>
+      <td style="text-align:center;">${esc(h.inicio)}</td>
+      <td style="text-align:center;">${esc(h.fim)}</td>
+      <td>${h.obs ? esc(h.obs) : '—'}</td>
+    </tr>
+  `).join('');
+
+  // Observações gerais: junta todas as observações preenchidas em um bloco único
+  const observacoes = validos
+    .filter(h => h.obs && h.obs.trim())
+    .map(h => `<p style="margin:2px 0;">• <strong>${esc(h.dia)} (${esc(h.inicio)}–${esc(h.fim)}):</strong> ${esc(h.obs)}</p>`)
+    .join('');
+
+  const html = `
+    <div class="comp-header">
+      <h2>PREFEITURA MUNICIPAL DE SANTA BRANCA</h2>
+      <p>SECRETARIA MUNICIPAL DE EDUCAÇÃO</p>
+      <p style="margin-top:10px; font-size:14px; font-weight:bold;">COMPROVANTE DE HORÁRIO DE ESTUDO COLETIVO — H.E.C.</p>
+    </div>
+
+    <div class="comp-info">
+      <p><strong>Professor(a):</strong> ${esc(professorSelecionado.full_name)}</p>
+      <p><strong>Escola Sede:</strong> ${esc(escolaSede.nome)}</p>
+      <p><strong>Data da Emissão:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Dia da Semana</th>
+          <th style="text-align:center; width: 90px;">Início</th>
+          <th style="text-align:center; width: 90px;">Fim</th>
+          <th>Observações</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows}
+      </tbody>
+    </table>
+
+    ${observacoes ? `
+      <div style="margin-bottom: 24px;">
+        <p style="font-size:13px; font-weight:bold; margin:0 0 4px;">Observações:</p>
+        <div style="font-size:12px; line-height:1.5;">${observacoes}</div>
+      </div>
+    ` : ''}
+
+    <div class="comp-obs">
+      <p>Declaro, para os devidos fins, que participarei do Horário de Estudo Coletivo (H.E.C.) na escola sede acima indicada, nos dias e horários registrados neste documento.</p>
+    </div>
+
+    <div class="comp-assinatura">
+      <div class="linha"></div>
+      <p>Assinatura do(a) Professor(a)</p>
+    </div>
+  `;
+
+  $('hec-comprovante').innerHTML = html;
+  window.print();
+}
+</script>
+</body>
+</html>

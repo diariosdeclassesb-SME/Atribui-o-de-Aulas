@@ -32,14 +32,28 @@
   .resumo-item { background: #f9fafb; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; }
   .resumo-item .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
   .resumo-item .valor { font-size: 20px; font-weight: 700; color: var(--primary); }
-  .professor-nome { font-size: 18px; font-weight: 700; margin: 0; }
+  .professor-nome { font-size: 18px; font-weight: 700; margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
   .professor-disciplina { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
   .aviso-rel { background: #fef3c7; color: #92400e; padding: 8px 12px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; }
 
+  /* ===== BADGE DE JORNADA ===== */
+  .badge-jornada {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .3px;
+  }
+  .badge-jornada.parcial  { background: #fef3c7; color: #92400e; }
+  .badge-jornada.basica   { background: #dbeafe; color: #1e40af; }
+  .badge-jornada.integral { background: #d1fae5; color: #065f46; }
+  /* ============================= */
+
   /* BLOCO DE ESCOLA */
   .escola-bloco { background: #fff; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
-  .escola-bloco-header { background: #f3f4f6; padding: 8px 14px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--border); color: #111; display: flex; justify-content: space-between; align-items: center; }
-  .escola-bloco-header .contagem { font-weight: 500; font-size: 11px; color: var(--muted); }
+  .escola-bloco-header { background: #bfdbfe; padding: 8px 14px; font-weight: 700; font-size: 15px; border-bottom: 1px solid #93c5fd; color: #1e3a8a; display: flex; justify-content: space-between; align-items: center; }
+  .escola-bloco-header .contagem { font-weight: 700; font-size: 12px; color: #1e40af; }
   .escola-bloco-body { padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 8px; }
 
   /* CARTÃO DE TURMA (135px) */
@@ -52,32 +66,6 @@
   .turma-card .btn-wrap { margin-top: auto; }
   .turma-card .btn-wrap .btn { width: 100%; }
   .turma-card .texto-info { font-size: 9.5px; color: var(--muted); text-align: center; padding: 3px 0; }
-
-  /* ===== DESTAQUES: PERÍODO E QUANTIDADE DE AULAS ===== */
-  .turma-card .info-destaque {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    margin-top: 2px;
-  }
-  .turma-card .info-destaque span {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    background: #fee2e2;        /* vermelho claro */
-    color: #b91c1c;             /* vermelho escuro */
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 10px;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  .turma-card .info-destaque span.aulas {
-    background: #fee2e2;
-    color: #991b1b;
-  }
-  /* =================================================== */
 
   .turma-card.estado-livre { border-left: 3px solid #10b981; }
   .turma-card.estado-atribuida { border-left: 3px solid #3b82f6; }
@@ -141,6 +129,7 @@
   <nav>
     <a href="cadastros.html">Cadastros</a>
     <a href="atribuicoes.html" class="active">Atribuições</a>
+    <a href="hec.html">H.E.C.</a>
     <a href="configuracoes.html">Configurações</a>
     <a href="relatorio.html">Relatório</a>
     <a href="professor.html">DACA</a>
@@ -170,7 +159,10 @@
     <div style="display: flex; justify-content: space-between; align-items: flex-start;">
       <div>
         <h2>Professor selecionado</h2>
-        <p class="professor-nome" id="resumo-nome">—</p>
+        <p class="professor-nome">
+          <span id="resumo-nome">—</span>
+          <span id="resumo-jornada" class="badge-jornada" style="display:none;"></span>
+        </p>
         <p class="professor-disciplina" id="resumo-disciplina">—</p>
       </div>
       <button class="btn btn-secondary" onclick="gerarComprovante()">🖨️ Imprimir Comprovante</button>
@@ -295,10 +287,8 @@ function renderizar() {
   const discIds = discId ? [discId] : [];
   let avisoTexto = '';
 
-  // Normaliza o nome para evitar erros de espaço ou maiúscula/minúscula
   const nomeDiscNormalizado = (disciplinaSelecionada?.name || '').trim().toUpperCase();
 
-  // REGRA 1: História puxa Religiosidade
   if (nomeDiscNormalizado === 'HISTÓRIA') {
     const rel = disciplinas.find(d => d.name === 'Religiosidade');
     if (rel) { 
@@ -306,7 +296,6 @@ function renderizar() {
       avisoTexto = 'Incluindo também as ofertas de <strong>Religiosidade</strong>, pois professores de História assumem essas aulas.'; 
     }
   } 
-  // REGRA 2: Polivalente - PEB I puxa Literatura e Música (RESTRITO E CORRIGIDO)
   else if (nomeDiscNormalizado === 'POLIVALENTE - PEB I') {
     const lit = disciplinas.find(d => d.name.includes('Literatura'));
     const mus = disciplinas.find(d => d.name.includes('Música'));
@@ -377,20 +366,7 @@ function renderCartao(o, fase) {
     if (fase === 'Substituição') { acao = `<button class="btn btn-success btn-sm" onclick="assumirSubstituto('${o.id}', '${estado.assignment.id}')">Assumir</button>`; } 
     else { acao = '<div class="texto-info">Mude para Fase 3</div>'; }
   }
-
-  // Período e quantidade de aulas agora em destaque (fundo vermelho claro)
-  return `<div class="turma-card ${classeEstado}">
-    <div>
-      <div class="turma">${turma}</div>
-      <div class="disciplina">${disciplina}</div>
-      <div class="info-destaque">
-        <span>🕐 ${periodo}</span>
-        <span class="aulas">📚 ${aulas} aula${aulas !== 1 ? 's' : ''}</span>
-      </div>
-      <div class="badge-wrap">${badge}</div>
-    </div>
-    <div class="btn-wrap">${acao}</div>
-  </div>`;
+  return `<div class="turma-card ${classeEstado}"><div><div class="turma">${turma}</div><div class="disciplina">${disciplina}</div><div class="linha-info">${periodo} · ${aulas} aula${aulas !== 1 ? 's' : ''}</div><div class="badge-wrap">${badge}</div></div><div class="btn-wrap">${acao}</div></div>`;
 }
 
 function renderizarResumo(profId) {
@@ -400,6 +376,19 @@ function renderizarResumo(profId) {
   const disciplina = disciplinas.find(d => d.id === prof?.discipline_id);
   $('resumo-nome').textContent = prof?.full_name || '—';
   $('resumo-disciplina').textContent = disciplina?.name || 'Sem disciplina';
+
+  // Badge de jornada
+  const elJornada = $('resumo-jornada');
+  if (prof?.jornada_trabalho) {
+    const val = prof.jornada_trabalho.toLowerCase().trim();
+    const classes = { 'parcial': 'parcial', 'básica': 'basica', 'basica': 'basica', 'integral': 'integral' };
+    elJornada.textContent = 'Jornada ' + prof.jornada_trabalho;
+    elJornada.className = 'badge-jornada ' + (classes[val] || '');
+    elJornada.style.display = 'inline-block';
+  } else {
+    elJornada.style.display = 'none';
+  }
+
   const ativas = assignments.filter(a => a.teacher_id === profId && a.status === 'Ativo');
   const ofertasDoProf = ativas.map(a => ofertas.find(o => o.id === a.class_discipline_id)).filter(Boolean);
   $('resumo-turmas').textContent = ofertasDoProf.length;
@@ -493,7 +482,6 @@ function gerarComprovante() {
 
   if (ofertasDoProf.length === 0) return toast('O professor não possui turmas atribuídas.', true);
 
-  // Agrupa por tipo
   const titulares = ofertasDoProf.filter(o => o.tipo === 'Titular');
   const cargas = ofertasDoProf.filter(o => o.tipo === 'Carga Suplementar');
   const subs = ofertasDoProf.filter(o => o.tipo === 'Substituição');
