@@ -36,27 +36,16 @@
   .professor-disciplina { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
   .aviso-rel { background: #fef3c7; color: #92400e; padding: 8px 12px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; }
 
-  /* ===== BADGE DE JORNADA ===== */
-  .badge-jornada {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .3px;
-  }
+  .badge-jornada { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; letter-spacing: .3px; }
   .badge-jornada.parcial  { background: #fef3c7; color: #92400e; }
   .badge-jornada.basica   { background: #dbeafe; color: #1e40af; }
   .badge-jornada.integral { background: #d1fae5; color: #065f46; }
-  /* ============================= */
 
-  /* BLOCO DE ESCOLA */
   .escola-bloco { background: #fff; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
   .escola-bloco-header { background: #bfdbfe; padding: 8px 14px; font-weight: 700; font-size: 15px; border-bottom: 1px solid #93c5fd; color: #1e3a8a; display: flex; justify-content: space-between; align-items: center; }
   .escola-bloco-header .contagem { font-weight: 700; font-size: 12px; color: #1e40af; }
   .escola-bloco-body { padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 8px; }
 
-  /* CARTÃO DE TURMA (135px) */
   .turma-card { width: 135px; border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; display: flex; flex-direction: column; gap: 4px; background: #fff; transition: box-shadow .15s; position: relative; }
   .turma-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.08); }
   .turma-card .turma { font-weight: 700; font-size: 13px; line-height: 1.2; color: #111; }
@@ -77,13 +66,12 @@
   .badge-taken { background: #dbeafe; color: #1e40af; }
   .badge-left { background: #fed7aa; color: #9a3412; }
   .badge-substituted { background: #e9d5ff; color: #6b21a8; }
+  .badge-afastamento { background: #fecaca; color: #991b1b; }
   .empty-bloco { color: var(--muted); padding: 20px; text-align: center; font-size: 14px; }
   
-  /* BOTÃO DESFAZER */
   .btn-undo { position: fixed; bottom: 20px; left: 20px; background: #4b5563; color: white; border: none; border-radius: 50px; padding: 10px 20px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: none; z-index: 999; }
   .btn-undo:hover { background: #374151; }
 
-  /* SPINNER */
   .loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.7); z-index: 9999; display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
   .spinner { width: 50px; height: 50px; border: 5px solid #e5e7eb; border-top: 5px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -91,13 +79,11 @@
   .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: white; padding: 12px 20px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10000; }
   .toast.show { opacity: 1; } .toast.error { background: var(--danger); }
 
-  /* Ajustes do Tom Select */
   .ts-wrapper { width: 100%; min-width: 200px; }
   .ts-control { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 6px; display: flex; align-items: center; }
   .ts-dropdown { font-size: 14px; width: 100%; min-width: 280px; }
   .ts-dropdown .option { padding: 8px 12px; }
 
-  /* ESTILOS DO COMPROVANTE */
   #comprovante-box { display: none; padding: 20px; font-family: Arial, sans-serif; color: #000; background: #fff; }
   .comp-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
   .comp-header h2 { margin: 0 0 5px; font-size: 18px; }
@@ -109,6 +95,14 @@
   table.comp-table th { background: #f3f4f6; font-weight: bold; }
   .comp-assinatura { text-align: center; margin-top: 50px; font-size: 12px; }
   .comp-assinatura .linha { border-top: 1px solid #000; width: 300px; margin: 0 auto 5px; }
+
+  /* NOVO: modal "Deixar esta turma" */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9998; display: flex; align-items: center; justify-content: center; }
+  .modal-box { background: #fff; border-radius: 10px; padding: 24px; max-width: 440px; width: 92%; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+  .modal-box h3 { margin: 0 0 6px; font-size: 17px; }
+  .modal-box p { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+  .modal-botoes { display: flex; flex-direction: column; gap: 8px; }
+  .modal-botoes .btn { width: 100%; padding: 11px; font-size: 14px; }
 
   @media print {
     body * { visibility: hidden; }
@@ -181,8 +175,20 @@
   </div>
 </div>
 
-<!-- O COMPROVANTE FICA AQUI, OCULTO NA TELA E VISÍVEL NA IMPRESSÃO -->
 <div id="comprovante-box"></div>
+
+<!-- NOVO: modal de "Deixar esta turma" -->
+<div class="modal-overlay" id="modal-deixar" style="display:none;">
+  <div class="modal-box">
+    <h3>Deixar esta turma</h3>
+    <p>Escolha o motivo da saída:</p>
+    <div class="modal-botoes">
+      <button class="btn btn-primary" onclick="confirmarDeixar('continuar')">Continuar Atribuindo</button>
+      <button class="btn btn-warning" onclick="confirmarDeixar('afastamento')">Deixar para Afastamento</button>
+      <button class="btn btn-secondary" onclick="fecharModalDeixar()">Cancelar</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -264,11 +270,20 @@ function atualizarProfessores() {
   new TomSelect('#filtro-professor', { create: false, sortField: 'text' });
 }
 
+/* ===== AJUSTE: reconhece os dois status de "deixou" ===== */
 function estadoOferta(classDisciplineId) {
   const daOferta = assignments.filter(a => a.class_discipline_id === classDisciplineId);
   if (daOferta.length === 0) return { status: 'Disponível' };
   const ativo = daOferta.find(a => a.status === 'Ativo');
   if (ativo) return { status: 'Atribuída', assignment: ativo };
+  const deixou = daOferta.find(a => a.status === 'Deixou a turma' || a.status === 'Deixou para Afastamento');
+  if (deixou) {
+    return {
+      status: 'Deixada',
+      assignment: deixou,
+      afastamento: deixou.status === 'Deixou para Afastamento'
+    };
+  }
   return { status: 'Deixada', assignment: daOferta[0] };
 }
 function ordemPeriodo(p) {
@@ -362,7 +377,12 @@ function renderCartao(o, fase) {
     acao = `<button class="btn btn-warning btn-sm" onclick="deixar('${estado.assignment.id}')">Deixar esta turma</button>`;
   } else if (estado.status === 'Deixada') {
     const nome = teacherMap[estado.assignment.teacher_id]?.full_name || '—';
-    badge = `<span class="badge badge-left">Deixada: ${esc(nome)}</span>`; classeEstado = 'estado-deixada';
+    if (estado.afastamento) {
+      badge = `<span class="badge badge-afastamento">Afastamento: ${esc(nome)}</span>`;
+    } else {
+      badge = `<span class="badge badge-left">Deixada: ${esc(nome)}</span>`;
+    }
+    classeEstado = 'estado-deixada';
     if (fase === 'Substituição') { acao = `<button class="btn btn-success btn-sm" onclick="assumirSubstituto('${o.id}', '${estado.assignment.id}')">Assumir</button>`; } 
     else { acao = '<div class="texto-info">Mude para Fase 3</div>'; }
   }
@@ -377,7 +397,6 @@ function renderizarResumo(profId) {
   $('resumo-nome').textContent = prof?.full_name || '—';
   $('resumo-disciplina').textContent = disciplina?.name || 'Sem disciplina';
 
-  // Badge de jornada
   const elJornada = $('resumo-jornada');
   if (prof?.jornada_trabalho) {
     const val = prof.jornada_trabalho.toLowerCase().trim();
@@ -413,17 +432,41 @@ async function atribuir(classDisciplineId) {
   toast('Turma atribuída'); await recarregarAssignments();
 }
 
-async function deixar(assignmentId) {
-  const profId = $('filtro-professor').value; const atual = assignments.find(a => a.id === assignmentId);
-  if (profId && atual && atual.teacher_id !== profId) { if (!confirm('Esta turma pertence a outro professor. Confirmar que ele(a) deixou a turma?')) return; } 
-  else { if (!confirm('Confirmar que o professor deixou esta turma?')) return; }
+/* ============================================================
+   AJUSTE: "Deixar" abre modal com 2 opções
+   ============================================================ */
+function deixar(assignmentId) {
+  const profId = $('filtro-professor').value;
+  const atual = assignments.find(a => a.id === assignmentId);
+  if (profId && atual && atual.teacher_id !== profId) {
+    if (!confirm('Esta turma pertence a outro professor. Deseja continuar?')) return;
+  }
+  $('modal-deixar').dataset.assignmentId = assignmentId;
+  $('modal-deixar').style.display = 'flex';
+}
+
+function fecharModalDeixar() {
+  $('modal-deixar').style.display = 'none';
+}
+
+async function confirmarDeixar(tipo) {
+  const assignmentId = $('modal-deixar').dataset.assignmentId;
+  fecharModalDeixar();
+  if (!assignmentId) return;
+
+  const novoStatus = tipo === 'afastamento' ? 'Deixou para Afastamento' : 'Deixou a turma';
+
   showLoading();
-  const { error } = await supabaseClient.from('assignments').update({ status: 'Deixou a turma' }).eq('id', assignmentId);
+  const { error } = await supabaseClient.from('assignments').update({ status: novoStatus }).eq('id', assignmentId);
   hideLoading();
   if (error) return toast(error.message, true);
+
   lastAction = { type: 'update', id: assignmentId, prevStatus: 'Ativo' };
   mostrarBotaoDesfazer();
-  toast('Registrado: professor deixou a turma'); await recarregarAssignments();
+  toast(tipo === 'afastamento'
+    ? 'Registrado: professor deixou para afastamento'
+    : 'Registrado: professor deixou a turma');
+  await recarregarAssignments();
 }
 
 async function assumirSubstituto(classDisciplineId, assignmentAnteriorId) {
@@ -465,7 +508,6 @@ async function recarregarAssignments() {
   assignments = data || []; renderizar();
 }
 
-// --- GERAR COMPROVANTE DE IMPRESSÃO ---
 function gerarComprovante() {
   const profId = $('filtro-professor').value;
   if (!profId) return toast('Selecione um professor primeiro', true);
@@ -512,44 +554,30 @@ function gerarComprovante() {
       <p>SECRETARIA MUNICIPAL DE EDUCAÇÃO</p>
       <p style="margin-top:10px; font-size:14px; font-weight:bold;">COMPROVANTE DE ATRIBUIÇÃO DE AULAS</p>
     </div>
-    
     <div class="comp-info">
       <p><strong>Professor(a):</strong> ${esc(prof.full_name)}</p>
       <p><strong>Disciplina:</strong> ${esc(disc?.name || '—')}</p>
       <p><strong>Data da Emissão:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
     </div>
-
     <table class="comp-table">
-      <thead>
-        <tr>
-          <th>Escola</th>
-          <th>Turma</th>
-          <th>Período</th>
-          <th>Disciplina</th>
-          <th style="text-align:center; width: 60px;">Aulas</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.join('')}
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colspan="4" style="text-align:right; font-weight:bold;">TOTAL DE AULAS ATRIBUÍDAS:</td>
-          <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulas}</td>
-        </tr>
-      </tfoot>
+      <thead><tr>
+        <th>Escola</th><th>Turma</th><th>Período</th><th>Disciplina</th>
+        <th style="text-align:center; width: 60px;">Aulas</th>
+      </tr></thead>
+      <tbody>${rows.join('')}</tbody>
+      <tfoot><tr>
+        <td colspan="4" style="text-align:right; font-weight:bold;">TOTAL DE AULAS ATRIBUÍDAS:</td>
+        <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulas}</td>
+      </tr></tfoot>
     </table>
-
     <div class="comp-assinatura">
       <div class="linha"></div>
       <p>Assinatura do(a) Professor(a)</p>
-    </div>
-  `;
+    </div>`;
 
   $('comprovante-box').innerHTML = html;
   window.print();
 }
-// ---------------------------------------
 
 $('filtro-disciplina').addEventListener('change', () => { atualizarProfessores(); renderizar(); });
 $('filtro-professor').addEventListener('change', renderizar);

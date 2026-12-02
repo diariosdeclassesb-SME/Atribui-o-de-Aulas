@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
@@ -253,6 +253,76 @@ async function carregarDaca(teacherId) {
   if (error) { hideLoading(); return toast(error.message, 'error'); }
   dadosDaca = { titular: [], carga: [], deixou: [], assumiu: [] };
   (data || []).forEach(r => { dadosDaca[r.bloco].push(r); });
+
+  /* ============================================================
+     AJUSTE: Turmas de Fase 1 (Titular) que foram DEIXADAS precisam
+     continuar aparecendo em I - Lotação (histórico).
+     Além disso, o novo status 'Deixou para Afastamento' precisa
+     entrar em "Deixou as seguintes Classes" — e o texto
+     "Afastamento" NÃO deve aparecer no DACA.
+     ============================================================ */
+  try {
+    const { data: extras, error: errExtras } = await supabaseClient
+      .from('assignments')
+      .select(`
+        id,
+        assignment_type,
+        status,
+        class_discipline_id,
+        class_disciplines!inner (
+          lesson_count,
+          classes!inner (
+            name,
+            period,
+            schools!inner (name, short_name)
+          ),
+          disciplines!inner (name)
+        )
+      `)
+      .eq('teacher_id', teacherId)
+      .in('status', ['Deixou a turma', 'Deixou para Afastamento', 'Substituído']);
+
+    if (!errExtras && extras) {
+      extras.forEach(a => {
+        const cd = a.class_disciplines;
+        const c  = cd?.classes;
+        const s  = c?.schools;
+        const d  = cd?.disciplines;
+
+        const baseRow = {
+          assignment_id: a.id,
+          school_name: s?.name || '',
+          school_short_name: s?.short_name || '',
+          class_name: c?.name || '',
+          class_period: c?.period || '',
+          discipline_name: d?.name || '',
+          lesson_count: cd?.lesson_count || 0,
+        };
+
+        // 1) Se é Titular e não está em I - Lotação, adiciona (histórico).
+        if (a.assignment_type === 'Titular') {
+          const jaEmTitular = dadosDaca.titular.some(t => t.assignment_id === a.id);
+          if (!jaEmTitular) {
+            dadosDaca.titular.push({ ...baseRow, bloco: 'titular', _historico: true });
+          }
+        }
+
+        // 2) Se é 'Deixou para Afastamento' e não está em "Deixou", adiciona.
+        //    O texto "Afastamento" NÃO aparece no DACA — visualmente é
+        //    tratado igual a "Deixou a turma".
+        if (a.status === 'Deixou para Afastamento') {
+          const jaEmDeixou = dadosDaca.deixou.some(t => t.assignment_id === a.id);
+          if (!jaEmDeixou) {
+            dadosDaca.deixou.push({ ...baseRow, bloco: 'deixou' });
+          }
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('Complemento DACA:', e);
+  }
+  // ============================================================
+
   await Promise.all([carregarManuais(teacherId), carregarDadosProf(teacherId)]);
   hideLoading();
   renderizar();
