@@ -339,6 +339,15 @@
         <div><label>CPF</label><input id="prof-cpf" placeholder="Ex: 000.000.000-00" /></div>
         <div><label>Disciplina</label><select id="prof-disciplina" placeholder="Buscar disciplina..."></select></div>
         <div>
+          <label>Categoria (PEB)</label>
+          <select id="prof-peb">
+            <option value="">Selecione...</option>
+            <option>PEB I</option>
+            <option>PEB II</option>
+            <option>PEB III</option>
+          </select>
+        </div>
+        <div>
           <label>Jornada de Trabalho</label>
           <select id="prof-jornada">
             <option value="">Selecione...</option>
@@ -406,6 +415,15 @@
       <div><label>RG</label><input id="edit-prof-rg" /></div>
       <div><label>CPF</label><input id="edit-prof-cpf" /></div>
       <div><label>Disciplina</label><select id="edit-prof-disciplina"></select></div>
+      <div>
+        <label>Categoria (PEB)</label>
+        <select id="edit-prof-peb">
+          <option value="">Selecione...</option>
+          <option>PEB I</option>
+          <option>PEB II</option>
+          <option>PEB III</option>
+        </select>
+      </div>
       <div>
         <label>Jornada de Trabalho</label>
         <select id="edit-prof-jornada">
@@ -779,7 +797,7 @@ function renderProfessores() {
 
   const listaFiltrada = professores.filter(p => {
     if (!termo) return true;
-    const txt = `${p.full_name || ''} ${p.email || ''} ${p.rg || ''} ${p.cpf || ''} ${p.disciplines?.name || ''} ${p.jornada_trabalho || ''}`.toLowerCase();
+    const txt = `${p.full_name || ''} ${p.email || ''} ${p.rg || ''} ${p.cpf || ''} ${p.disciplines?.name || ''} ${p.jornada_trabalho || ''} ${p.peb || ''}`.toLowerCase();
     return txt.includes(termo);
   });
 
@@ -820,6 +838,7 @@ function renderProfessores() {
           </div>
           <div class="card-meta">
             <span class="badge">${esc(p.disciplines?.name || 'Sem disciplina')}</span>
+            ${p.peb ? `<span class="badge">${esc(p.peb)}</span>` : ''}
             ${badgeJornada(p.jornada_trabalho)}
           </div>
           <div class="card-actions">
@@ -1068,12 +1087,14 @@ async function addProfessor() {
   const cpf = $('prof-cpf').value.trim() || null;
   const discipline_id = $('prof-disciplina').tomselect.getValue() || null;
   const jornada_trabalho = $('prof-jornada').value || null;
+  const peb = $('prof-peb').value || null;
   if (!full_name) return toast('Digite o nome do professor', true);
-  const { error } = await supabaseClient.from('teachers').insert({ full_name, email, rg, cpf, discipline_id, jornada_trabalho });
+  const { error } = await supabaseClient.from('teachers').insert({ full_name, email, rg, cpf, discipline_id, jornada_trabalho, peb });
   if (error) return toast(error.message, true);
   $('prof-nome').value = ''; $('prof-email').value = '';
   $('prof-rg').value = ''; $('prof-cpf').value = '';
   $('prof-jornada').value = '';
+  $('prof-peb').value = '';
   toast('Professor adicionado'); carregarTudo();
 }
 async function delProfessor(id) {
@@ -1088,6 +1109,7 @@ function abrirEdicaoProf(id) {
   $('edit-prof-email').value = p.email || ''; $('edit-prof-rg').value = p.rg || '';
   $('edit-prof-cpf').value = p.cpf || '';
   $('edit-prof-jornada').value = p.jornada_trabalho || '';
+  $('edit-prof-peb').value = p.peb || '';
   
   if ($('edit-prof-disciplina').tomselect) {
     $('edit-prof-disciplina').tomselect.setValue(p.discipline_id || '');
@@ -1104,8 +1126,9 @@ async function salvarEdicaoProf() {
   const cpf = $('edit-prof-cpf').value.trim() || null;
   const discipline_id = $('edit-prof-disciplina').tomselect.getValue() || null;
   const jornada_trabalho = $('edit-prof-jornada').value || null;
+  const peb = $('edit-prof-peb').value || null;
   if (!full_name) return toast('Digite o nome', true);
-  const { error } = await supabaseClient.from('teachers').update({ full_name, email, rg, cpf, discipline_id, jornada_trabalho }).eq('id', id);
+  const { error } = await supabaseClient.from('teachers').update({ full_name, email, rg, cpf, discipline_id, jornada_trabalho, peb }).eq('id', id);
   if (error) return toast(error.message, true);
   fecharModalProf(); toast('Professor atualizado'); carregarTudo();
 }
