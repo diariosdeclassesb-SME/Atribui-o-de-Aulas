@@ -59,6 +59,9 @@
   .item-card.turma { border-left-color: #0891b2; }
   .item-card.oferta { border-left-color: #059669; }
   .item-card.professor { border-left-color: #ea580c; }
+  .item-card.professor.inativo { opacity: .6; border-left-color: #9ca3af; }
+  .item-card .badge.badge-inativo { background: #fee2e2; color: #991b1b; }
+  .btn-card.ativar:hover { color: #059669; border-color: #059669; }
   
   .item-card .card-title { font-weight: 600; font-size: 13.5px; color: var(--text); margin: 0; line-height: 1.3; }
   .item-card .card-subtitle { font-size: 11.5px; color: var(--muted); margin: 0; line-height: 1.3; }
@@ -360,8 +363,13 @@
       </div>
     </div>
     <div class="card">
-      <div class="search-bar">
-        <input type="text" id="filtro-professores" placeholder="🔍 Buscar por nome, e-mail, RG, CPF, disciplina ou jornada..." onkeyup="renderProfessores()" />
+      <div class="search-bar" style="display:flex; gap:8px; align-items:center;">
+        <input type="text" id="filtro-professores" style="flex:1;" placeholder="🔍 Buscar por nome, e-mail, RG, CPF, disciplina, jornada ou PEB..." onkeyup="renderProfessores()" />
+        <select id="filtro-status-prof" style="width:auto; flex:0 0 auto;" onchange="renderProfessores()" title="Mostrar professores">
+          <option value="ativos">Ativos</option>
+          <option value="inativos">Inativos</option>
+          <option value="todos">Todos</option>
+        </select>
       </div>
       <div id="lista-professores"></div>
     </div>
@@ -796,7 +804,11 @@ function renderOfertas() {
 function renderProfessores() {
   const termo = $('filtro-professores') ? $('filtro-professores').value.toLowerCase().trim() : '';
 
+  const status = $('filtro-status-prof') ? $('filtro-status-prof').value : 'ativos';
   const listaFiltrada = professores.filter(p => {
+    const inativo = p.ativo === false;
+    if (status === 'ativos' && inativo) return false;
+    if (status === 'inativos' && !inativo) return false;
     if (!termo) return true;
     const txt = `${p.full_name || ''} ${p.email || ''} ${p.rg || ''} ${p.cpf || ''} ${p.disciplines?.name || ''} ${p.jornada_trabalho || ''} ${p.peb || ''}`.toLowerCase();
     return txt.includes(termo);
@@ -804,7 +816,7 @@ function renderProfessores() {
 
   const cont = $('lista-professores');
   if (!listaFiltrada.length) {
-    cont.innerHTML = '<div class="empty-state">Nenhum professor encontrado.</div>';
+    cont.innerHTML = `<div class="empty-state">Nenhum professor ${status === 'inativos' ? 'inativo ' : ''}encontrado.</div>`;
     return;
   }
 
@@ -830,8 +842,8 @@ function renderProfessores() {
       );
 
       const cartoes = professoresDoBloco.map(p => `
-        <div class="item-card professor">
-          <div class="card-title">${esc(p.full_name)}</div>
+        <div class="item-card professor${p.ativo === false ? ' inativo' : ''}">
+          <div class="card-title">${esc(p.full_name)}${p.ativo === false ? ' <span class="badge badge-inativo">Inativo</span>' : ''}</div>
           <div class="card-subtitle">${esc(p.email || '—')}</div>
           <div class="card-meta">
             <span>RG: ${esc(p.rg || '—')}</span>
@@ -844,6 +856,9 @@ function renderProfessores() {
           </div>
           <div class="card-actions">
             <button class="btn-card edit" onclick="abrirEdicaoProf('${p.id}')">Editar</button>
+            ${p.ativo === false
+              ? `<button class="btn-card ativar" onclick="toggleAtivoProf('${p.id}')">Reativar</button>`
+              : `<button class="btn-card" onclick="toggleAtivoProf('${p.id}')" title="Tira o professor das listas, mas mantém o histórico">Inativar</button>`}
             <button class="btn-card danger" onclick="delProfessor('${p.id}')">Excluir</button>
           </div>
         </div>`).join('');
@@ -1116,8 +1131,29 @@ async function addProfessor() {
   $('prof-peb').value = '';
   toast('Professor adicionado'); carregarTudo();
 }
+async function toggleAtivoProf(id) {
+  const p = professores.find(x => x.id === id);
+  if (!p) return;
+  const reativar = p.ativo === false;
+  if (!reativar) {
+    const { count } = await supabaseClient.from('assignments')
+      .select('id', { count: 'exact', head: true }).eq('teacher_id', id).eq('status', 'Ativo');
+    const aviso = count > 0
+      ? `\n\nATENÇÃO: ele ainda tem ${count} turma(s) atribuída(s). Elas continuarão no nome dele até você registrar que ele deixou a turma em Atribuições.`
+      : '';
+    if (!confirm(`Inativar ${p.full_name}?\n\nEle deixa de aparecer nas listas de Atribuição, H.E.C. e Relatório, mas o histórico (atribuições e DACAs) é mantido. Você pode reativar quando quiser.${aviso}`)) return;
+  }
+  const { error } = await supabaseClient.from('teachers').update({ ativo: reativar }).eq('id', id);
+  if (error) {
+    if ((error.message || '').toLowerCase().includes('ativo')) return toast('Falta criar a coluna "ativo" no Supabase. Execute o SQL inativar_professor.sql.', true);
+    return toast(error.message, true);
+  }
+  toast(reativar ? 'Professor reativado' : 'Professor inativado');
+  carregarTudo();
+}
+
 async function delProfessor(id) {
-  if (!confirm('Excluir este professor? As atribuições dele serão removidas.')) return;
+  if (!confirm('Excluir DEFINITIVAMENTE este professor?\n\nAs atribuições e os DACAs dele serão apagados e isso não pode ser desfeito.\n\nSe ele apenas saiu da rede ou está afastado, cancele e use "Inativar".')) return;
   const { error } = await supabaseClient.from('teachers').delete().eq('id', id);
   if (error) return toast(error.message, true);
   toast('Professor removido'); carregarTudo();
