@@ -215,16 +215,38 @@ async function carregarDadosProfessor() {
   professorSelecionado = professores.find(p => p.id === profId);
   if (!professorSelecionado) return;
 
-  const ativas = assignments.filter(a => a.teacher_id === profId && a.status === 'Ativo');
-  if (ativas.length === 0) {
+  // Verifica se a DACA já foi gerada (libera o HEC sem precisar imprimir)
+  // ATENÇÃO: ajuste o nome da tabela 'daca' conforme seu Supabase
+  const { data: dacaData, error: dacaError } = await supabaseClient
+    .from('daca')
+    .select('id')
+    .eq('teacher_id', profId)
+    .limit(1);
+
+  if (dacaError) {
+    // Se a tabela não existir ou der erro, apenas registra no console e segue
+    console.warn('Aviso ao consultar DACA:', dacaError.message);
+  }
+
+  const dacaGerada = !dacaError && dacaData && dacaData.length > 0;
+
+  // Pega todas as atribuições do professor (sem filtrar por status para o cálculo da sede)
+  const todasAtivas = assignments.filter(a => a.teacher_id === profId);
+  const ativas = todasAtivas.filter(a => a.status === 'Ativo');
+
+  // Libera se: DACA gerada OU existem atribuições ativas
+  if (!dacaGerada && ativas.length === 0) {
     $('info-professor').style.display = 'none';
     $('card-horarios').style.display = 'none';
     $('card-salvos').style.display = 'none';
-    return toast('Este professor não possui atribuições ativas. A DACA precisa ser impressa primeiro.', true);
+    return toast('Este professor não possui DACA gerada nem atribuições ativas. Gere a DACA primeiro.', true);
   }
 
+  // Usa as atribuições ativas; se não houver, usa todas as atribuições para achar a sede
+  const baseParaSede = ativas.length > 0 ? ativas : todasAtivas;
+
   const porEscola = {};
-  ativas.forEach(a => {
+  baseParaSede.forEach(a => {
     const oferta = ofertas.find(o => o.id === a.class_discipline_id);
     if (!oferta || !oferta.classes?.school_id) return;
     const sid = oferta.classes.school_id;
@@ -247,9 +269,14 @@ async function carregarDadosProfessor() {
 
   escolaSede = ranking[0] || null;
 
-  $('hec-escola-sede').textContent = escolaSede
-    ? `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`
-    : '—';
+  if (!escolaSede) {
+    $('info-professor').style.display = 'none';
+    $('card-horarios').style.display = 'none';
+    $('card-salvos').style.display = 'none';
+    return toast('Não foi possível identificar a escola sede do professor. Verifique as atribuições.', true);
+  }
+
+  $('hec-escola-sede').textContent = `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`;
   $('info-professor').style.display = 'block';
 
   await carregarHECSalvo(profId);
