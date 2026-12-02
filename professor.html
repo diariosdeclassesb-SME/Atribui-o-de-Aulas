@@ -223,11 +223,11 @@ let settings = {};
 async function carregarSettings() { const { data } = await supabaseClient.from('daca_settings').select('*').eq('id', 1).maybeSingle(); settings = data || {}; }
 async function carregarProfessores() {
   showLoading();
-  const { data, error } = await supabaseClient.from('teachers').select('id, full_name, rg, cpf, peb, disciplines(name)').order('full_name');
+  const { data, error } = await supabaseClient.from('teachers').select('id, full_name, rg, cpf, peb, ativo, disciplines(name)').order('full_name');
   hideLoading();
   if (error) return toast(error.message, 'error');
   professores = data || [];
-  const opts = professores.map(p => `<option value="${p.id}">${esc(p.full_name)} — ${esc(p.disciplines?.name || 'sem disciplina')}</option>`).join('');
+  const opts = professores.map(p => `<option value="${p.id}">${esc(p.full_name)} — ${esc(p.disciplines?.name || 'sem disciplina')}${p.ativo === false ? ' (inativo)' : ''}</option>`).join('');
   $('seletor-professor').innerHTML = '<option value="">Selecione...</option>' + opts;
   $('filtro-prof').innerHTML = '<option value="">Todos</option>' + opts;
   
