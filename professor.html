@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
@@ -223,7 +223,7 @@ let settings = {};
 async function carregarSettings() { const { data } = await supabaseClient.from('daca_settings').select('*').eq('id', 1).maybeSingle(); settings = data || {}; }
 async function carregarProfessores() {
   showLoading();
-  const { data, error } = await supabaseClient.from('teachers').select('id, full_name, rg, cpf, disciplines(name)').order('full_name');
+  const { data, error } = await supabaseClient.from('teachers').select('id, full_name, rg, cpf, peb, disciplines(name)').order('full_name');
   hideLoading();
   if (error) return toast(error.message, 'error');
   professores = data || [];
@@ -509,7 +509,7 @@ function renderDocumento(ctx) {
     <div class="info-grid">
       <div class="cell"><span class="num">1- Unidade Sede de Controle de Frequência:</span>${inputTag('f-unidade', unidadeSede, 'unidade_sede', 'auto')}</div>
       <div class="cell"><span class="num">2- Data da Atribuição:</span> <span style="font-size:9px;">${esc(dataAtrib)}</span></div>
-      <div class="cell"><span class="num">3- PEB:</span>${selectTag('f-peb', dp.peb, 'peb', ['PEB I', 'PEB II', 'PEB III'])}</div>
+      <div class="cell"><span class="num">3- PEB:</span>${selectTag('f-peb', professor.peb || dp.peb, 'peb', ['PEB I', 'PEB II', 'PEB III'])}</div>
       <div class="cell"><span class="num">4- Disciplina:</span> <span style="font-size:9px;">${esc(professor.disciplines?.name || '—')}</span></div>
 
       <div class="cell"><span class="num">5- Classificação:</span>${inputTag('f-classificacao', dp.classificacao, 'classificacao')}</div>
@@ -805,8 +805,8 @@ async function salvarDaca() {
     updated_at: new Date().toISOString(),
   }, { onConflict: 'teacher_id' });
 
-  if (dadosProfSnap.prof_rg || dadosProfSnap.prof_cpf) {
-    await supabaseClient.from('teachers').update({ rg: dadosProfSnap.prof_rg, cpf: dadosProfSnap.prof_cpf }).eq('id', teacherAtualId);
+  if (dadosProfSnap.prof_rg || dadosProfSnap.prof_cpf || dadosProfSnap.prof_peb) {
+    await supabaseClient.from('teachers').update({ rg: dadosProfSnap.prof_rg, cpf: dadosProfSnap.prof_cpf, peb: dadosProfSnap.prof_peb }).eq('id', teacherAtualId);
   }
 
   const inputs = document.querySelectorAll('input.field-edit[data-key]');
