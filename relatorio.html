@@ -292,7 +292,7 @@ let turmasPorProfessor = {};
 async function carregarDados() {
   showLoading();
   const [p, e, d, o, a] = await Promise.all([
-    supabaseClient.from('teachers').select('id, full_name, discipline_id, disciplines(name)').order('full_name'),
+    supabaseClient.from('teachers').select('id, full_name, discipline_id, ativo, disciplines(name)').order('full_name'),
     supabaseClient.from('schools').select('*').order('name'),
     supabaseClient.from('disciplines').select('*').order('name'),
     supabaseClient.from('class_disciplines').select('id, lesson_count, class_id, discipline_id, classes(id, name, period, school_id, schools(id, name, short_name)), disciplines(name)'),
@@ -328,7 +328,7 @@ function carregarRelatorio() {
   if (periodo) ofertas = ofertas.filter(o => o.classes?.period === periodo);
   if (discId) ofertas = ofertas.filter(o => o.discipline_id === discId);
 
-  let professores = cache.professores.slice();
+  let professores = cache.professores.filter(p => p.ativo !== false);
   if (discId) professores = professores.filter(p => p.discipline_id === discId);
   if (profFiltro) professores = professores.filter(p => (p.full_name || '').toLowerCase().includes(profFiltro));
 
