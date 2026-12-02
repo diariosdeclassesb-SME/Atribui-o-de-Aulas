@@ -187,7 +187,6 @@ let horarios = []; // {dia, inicio, fim, obs, id?}
 })();
 
 async function carregarDadosBase() {
-  // Removido o filtro .eq('status', 'Ativo') para não perder atribuições
   const [p, a, o, e] = await Promise.all([
     supabaseClient.from('teachers').select('*').order('full_name'),
     supabaseClient.from('assignments').select('*'),
@@ -218,7 +217,7 @@ async function carregarDadosProfessor() {
   professorSelecionado = professores.find(p => p.id === profId);
   if (!professorSelecionado) return;
 
-  // 1) DACA gerada? (daca_records tem teacher_id)
+  // 1) DACA gerada?
   const { data: dacaData, error: dacaError } = await supabaseClient
     .from('daca_records')
     .select('id')
@@ -227,7 +226,7 @@ async function carregarDadosProfessor() {
   if (dacaError) console.warn('daca_records erro:', dacaError.message);
   const dacaGerada = !dacaError && dacaData && dacaData.length > 0;
 
-  // 2) Atribuições do professor (usa apenas a tabela assignments já carregada)
+  // 2) Atribuições do professor (usa a tabela assignments já carregada)
   const atribuicoesProf = assignments.filter(a => a.teacher_id === profId);
   const ativas = atribuicoesProf.filter(a => a.status === 'Ativo');
   const baseParaSede = ativas.length > 0 ? ativas : atribuicoesProf;
@@ -403,13 +402,34 @@ async function salvarHEC() {
 }
 
 /* ===== IMPRIMIR ===== */
-function imprimirHEC() {
+async function imprimirHEC() {
   if (!professorSelecionado || !escolaSede) return toast('Carregue um professor com atribuições ativas primeiro', true);
   const validos = horarios.filter(h => h.dia && h.inicio && h.fim);
   if (validos.length === 0) return toast('Adicione ao menos um horário antes de imprimir', true);
 
-  const cargoFuncao = professorSelecionado.cargo_funcao || '—';
+  // ===== Cargo/Função vem de daca_records.prof_peb =====
+  let cargoFuncao = null;
+  try {
+    const { data: dacaReg, error: dacaErr } = await supabaseClient
+      .from('daca_records')
+      .select('prof_peb, prof_categoria, prof_jornada, unidade_sede')
+      .eq('teacher_id', professorSelecionado.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (dacaErr) console.warn('daca_records erro (cargo):', dacaErr.message);
+    if (dacaReg && dacaReg.length > 0) {
+      const r = dacaReg[0];
+      cargoFuncao = r.prof_peb || null;
+      console.log('DACA — prof_peb:', r.prof_peb, '| categoria:', r.prof_categoria, '| jornada:', r.prof_jornada);
+    }
+  } catch (e) {
+    console.warn('Falha ao buscar prof_peb:', e.message);
+  }
 
+  cargoFuncao = cargoFuncao || '—';
+  console.log('Cargo/Função usado no termo:', cargoFuncao);
+
+  // ===== Monta o HTML =====
   const rows = validos.map(h => `
     <tr>
       <td>${esc(h.dia)}</td>
