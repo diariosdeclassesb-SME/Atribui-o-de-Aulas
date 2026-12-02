@@ -215,17 +215,16 @@ async function carregarDadosProfessor() {
   professorSelecionado = professores.find(p => p.id === profId);
   if (!professorSelecionado) return;
 
-  // Verifica se a DACA já foi gerada (libera o HEC sem precisar imprimir)
-  // ATENÇÃO: ajuste o nome da tabela 'daca' conforme seu Supabase
+  // Verifica se a DACA já foi gerada consultando a tabela daca_records
+  // ATENÇÃO: se a coluna de vínculo não for 'teacher_id', ajuste abaixo
   const { data: dacaData, error: dacaError } = await supabaseClient
-    .from('daca')
+    .from('daca_records')
     .select('id')
     .eq('teacher_id', profId)
     .limit(1);
 
   if (dacaError) {
-    // Se a tabela não existir ou der erro, apenas registra no console e segue
-    console.warn('Aviso ao consultar DACA:', dacaError.message);
+    console.warn('Aviso ao consultar daca_records:', dacaError.message);
   }
 
   const dacaGerada = !dacaError && dacaData && dacaData.length > 0;
