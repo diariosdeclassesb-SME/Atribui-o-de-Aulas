@@ -215,44 +215,64 @@ async function carregarDadosProfessor() {
   professorSelecionado = professores.find(p => p.id === profId);
   if (!professorSelecionado) return;
 
-  // Verifica se a DACA já foi gerada consultando a tabela daca_records
-  // ATENÇÃO: se a coluna de vínculo não for 'teacher_id', ajuste abaixo
+  // 1) Verifica DACA gerada em daca_records
   const { data: dacaData, error: dacaError } = await supabaseClient
     .from('daca_records')
     .select('id')
     .eq('teacher_id', profId)
     .limit(1);
 
-  if (dacaError) {
-    console.warn('Aviso ao consultar daca_records:', dacaError.message);
-  }
-
+  if (dacaError) console.warn('Aviso ao consultar daca_records:', dacaError.message);
   const dacaGerada = !dacaError && dacaData && dacaData.length > 0;
 
-  // Pega todas as atribuições do professor (sem filtrar por status para o cálculo da sede)
-  const todasAtivas = assignments.filter(a => a.teacher_id === profId);
-  const ativas = todasAtivas.filter(a => a.status === 'Ativo');
+  // 2) Atribuições do professor (SEM filtrar por status para não perder registros)
+  let atribuicoesProf = assignments.filter(a => a.teacher_id === profId);
 
-  // Libera se: DACA gerada OU existem atribuições ativas
-  if (!dacaGerada && ativas.length === 0) {
+  // 2.1) Se não houver em assignments, tenta daca_records_assignments
+  if (atribuicoesProf.length === 0) {
+    const { data: dacaAssgn, error: dacaAssgnErr } = await supabaseClient
+      .from('daca_records_assignments')
+      .select('*')
+      .eq('teacher_id', profId);
+    if (!dacaAssgnErr && dacaAssgn && dacaAssgn.length > 0) {
+      atribuicoesProf = dacaAssgn.map(x => ({
+        teacher_id: x.teacher_id,
+        class_discipline_id: x.class_discipline_id,
+        status: x.status || 'Ativo'
+      }));
+    }
+  }
+
+  const ativas = atribuicoesProf.filter(a => a.status === 'Ativo');
+  const baseParaSede = ativas.length > 0 ? ativas : atribuicoesProf;
+
+  // 3) Libera se: DACA gerada OU existem atribuições
+  if (!dacaGerada && baseParaSede.length === 0) {
     $('info-professor').style.display = 'none';
     $('card-horarios').style.display = 'none';
     $('card-salvos').style.display = 'none';
-    return toast('Este professor não possui DACA gerada nem atribuições ativas. Gere a DACA primeiro.', true);
+    return toast('Este professor não possui DACA gerada nem atribuições. Gere a DACA primeiro.', true);
   }
 
-  // Usa as atribuições ativas; se não houver, usa todas as atribuições para achar a sede
-  const baseParaSede = ativas.length > 0 ? ativas : todasAtivas;
-
+  // 4) Cálculo da escola sede
   const porEscola = {};
   baseParaSede.forEach(a => {
     const oferta = ofertas.find(o => o.id === a.class_discipline_id);
-    if (!oferta || !oferta.classes?.school_id) return;
-    const sid = oferta.classes.school_id;
+    if (!oferta) {
+      console.warn('Oferta não encontrada para class_discipline_id =', a.class_discipline_id);
+      return;
+    }
+    const sid = oferta.classes?.school_id;
+    if (!sid) {
+      console.warn('Oferta sem classes.school_id:', oferta);
+      return;
+    }
     if (!porEscola[sid]) porEscola[sid] = { turmas: new Set(), aulas: 0 };
     porEscola[sid].turmas.add(oferta.classes.id);
     porEscola[sid].aulas += (oferta.lesson_count || 0);
   });
+
+  console.log('Diagnóstico HEC — professor:', profId, '| atribuições:', baseParaSede.length, '| escolas encontradas:', Object.keys(porEscola));
 
   const ranking = Object.entries(porEscola).map(([sid, dados]) => ({
     sid,
@@ -272,7 +292,7 @@ async function carregarDadosProfessor() {
     $('info-professor').style.display = 'none';
     $('card-horarios').style.display = 'none';
     $('card-salvos').style.display = 'none';
-    return toast('Não foi possível identificar a escola sede do professor. Verifique as atribuições.', true);
+    return toast('Não foi possível identificar a escola sede. Verifique se as turmas do professor têm escola vinculada.', true);
   }
 
   $('hec-escola-sede').textContent = `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`;
