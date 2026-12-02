@@ -766,7 +766,8 @@ function renderOfertas() {
                        onchange="updateOferta('${o.id}', this.value)">
               </div>
               <div class="card-actions">
-                <button class="btn-card dup" onclick="abrirModalDuplicar('${o.classes?.id}')">Duplicar</button>
+                <button class="btn-card dup" onclick="duplicarMesmaTurma('${o.id}')" title="Cria outra oferta igual, na mesma turma">+ Mesma turma</button>
+                <button class="btn-card dup" onclick="abrirModalDuplicar('${o.classes?.id}')" title="Copia as ofertas desta turma para outra turma">Duplicar p/ outra turma</button>
                 <button class="btn-card danger" onclick="delOferta('${o.id}')">Excluir</button>
               </div>
             </div>`).join('');
@@ -1019,6 +1020,24 @@ async function delOferta(id) {
   const { error } = await supabaseClient.from('class_disciplines').delete().eq('id', id);
   if (error) return toast(error.message, true);
   toast('Oferta removida'); carregarTudo();
+}
+
+async function duplicarMesmaTurma(id) {
+  const orig = ofertas.find(o => o.id === id);
+  if (!orig) return;
+  const { error } = await supabaseClient.from('class_disciplines').insert({
+    class_id: orig.class_id || orig.classes?.id,
+    discipline_id: orig.discipline_id,
+    lesson_count: orig.lesson_count
+  });
+  if (error) {
+    if (error.code === '23505') {
+      return toast('O banco ainda impede ofertas repetidas na mesma turma. Execute o SQL permitir_oferta_duplicada.sql no Supabase.', true);
+    }
+    return toast(error.message, true);
+  }
+  toast('Oferta duplicada na mesma turma!');
+  carregarTudo();
 }
 
 function abrirModalDuplicar(classId) {
