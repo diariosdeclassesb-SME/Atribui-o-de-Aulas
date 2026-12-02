@@ -273,7 +273,7 @@ function preencherEscolas() {
 function atualizarProfessores() {
   const discId = $('filtro-disciplina').value;
   const atual = $('filtro-professor').value;
-  const filtrados = discId ? professores.filter(p => p.discipline_id === discId) : [];
+  const filtrados = discId ? professores.filter(p => p.discipline_id === discId && p.ativo !== false) : [];
   
   if ($('filtro-professor').tomselect) $('filtro-professor').tomselect.destroy();
   
