@@ -765,9 +765,9 @@ function renderOfertas() {
                 <input type="number" min="1" value="${o.lesson_count}" class="lesson-input"
                        onchange="updateOferta('${o.id}', this.value)">
               </div>
-              <div class="card-actions">
+              <div class="card-actions" style="flex-wrap:wrap;">
                 <button class="btn-card dup" onclick="duplicarMesmaTurma('${o.id}')" title="Cria outra oferta igual, na mesma turma">+ Mesma turma</button>
-                <button class="btn-card dup" onclick="abrirModalDuplicar('${o.classes?.id}')" title="Copia as ofertas desta turma para outra turma">Duplicar p/ outra turma</button>
+                <button class="btn-card dup" onclick="abrirModalDuplicar('${o.classes?.id}')" title="Duplicar: copia as ofertas desta turma para outra turma">Outra turma</button>
                 <button class="btn-card danger" onclick="delOferta('${o.id}')">Excluir</button>
               </div>
             </div>`).join('');
