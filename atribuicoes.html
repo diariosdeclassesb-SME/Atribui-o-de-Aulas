@@ -182,10 +182,26 @@
   <div class="modal-box">
     <h3>Deixar esta turma</h3>
     <p>Escolha o motivo da saída:</p>
-    <div class="modal-botoes">
+    <div class="modal-botoes" id="opcoes-deixar">
       <button class="btn btn-primary" onclick="confirmarDeixar('continuar')">Continuar Atribuindo</button>
-      <button class="btn btn-warning" onclick="confirmarDeixar('afastamento')">Deixar para Afastamento</button>
+      <button class="btn btn-warning" onclick="mostrarMotivosAfastamento()">Deixar para Afastamento</button>
       <button class="btn btn-secondary" onclick="fecharModalDeixar()">Cancelar</button>
+    </div>
+    <div id="painel-motivo-afastamento" style="display:none; margin-top:16px;">
+      <label for="motivo-afastamento" style="display:block; font-weight:600; margin-bottom:7px;">Selecione o motivo do afastamento:</label>
+      <select id="motivo-afastamento" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px;">
+        <option value="">Selecione...</option>
+        <option value="EQUIPE GESTORA / CENTRO TÉCNICO E PEDAGÓGICO">EQUIPE GESTORA / CENTRO TÉCNICO E PEDAGÓGICO</option>
+        <option value="LICENÇA SAÚDE">LICENÇA SAÚDE</option>
+        <option value="LICENÇA MATERNIDADE">LICENÇA MATERNIDADE</option>
+        <option value="AEE / LIBRAS">AEE / LIBRAS</option>
+        <option value="PAA">PAA</option>
+        <option value="PROFESSOR MEDIADOR">PROFESSOR MEDIADOR</option>
+      </select>
+      <div class="modal-botoes" style="margin-top:14px;">
+        <button class="btn btn-warning" onclick="confirmarDeixar('afastamento')">Confirmar afastamento</button>
+        <button class="btn btn-secondary" onclick="voltarOpcoesDeixar()">Voltar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -378,7 +394,8 @@ function renderCartao(o, fase) {
   } else if (estado.status === 'Deixada') {
     const nome = teacherMap[estado.assignment.teacher_id]?.full_name || '—';
     if (estado.afastamento) {
-      badge = `<span class="badge badge-afastamento">Afastamento: ${esc(nome)}</span>`;
+      const motivo = estado.assignment.leave_reason;
+      badge = `<span class="badge badge-afastamento">Afastamento: ${esc(nome)}</span>${motivo ? `<div style="font-size:9.5px; font-weight:600; color:#991b1b; margin-top:4px; line-height:1.25;">${esc(motivo)}</div>` : ''}`;
     } else {
       badge = `<span class="badge badge-left">Deixada: ${esc(nome)}</span>`;
     }
@@ -442,29 +459,48 @@ function deixar(assignmentId) {
     if (!confirm('Esta turma pertence a outro professor. Deseja continuar?')) return;
   }
   $('modal-deixar').dataset.assignmentId = assignmentId;
+  $('opcoes-deixar').style.display = 'flex';
+  $('painel-motivo-afastamento').style.display = 'none';
+  $('motivo-afastamento').value = '';
   $('modal-deixar').style.display = 'flex';
+}
+
+function mostrarMotivosAfastamento() {
+  $('opcoes-deixar').style.display = 'none';
+  $('painel-motivo-afastamento').style.display = 'block';
+}
+
+function voltarOpcoesDeixar() {
+  $('painel-motivo-afastamento').style.display = 'none';
+  $('opcoes-deixar').style.display = 'flex';
 }
 
 function fecharModalDeixar() {
   $('modal-deixar').style.display = 'none';
+  $('motivo-afastamento').value = '';
 }
 
 async function confirmarDeixar(tipo) {
   const assignmentId = $('modal-deixar').dataset.assignmentId;
-  fecharModalDeixar();
   if (!assignmentId) return;
 
+  const atual = assignments.find(a => a.id === assignmentId);
   const novoStatus = tipo === 'afastamento' ? 'Deixou para Afastamento' : 'Deixou a turma';
+  const motivo = tipo === 'afastamento' ? $('motivo-afastamento').value : null;
+  if (tipo === 'afastamento' && !motivo) return toast('Selecione o motivo do afastamento.', true);
 
+  fecharModalDeixar();
   showLoading();
-  const { error } = await supabaseClient.from('assignments').update({ status: novoStatus }).eq('id', assignmentId);
+  const { error } = await supabaseClient.from('assignments')
+    .update({ status: novoStatus, leave_reason: motivo })
+    .eq('id', assignmentId);
   hideLoading();
   if (error) return toast(error.message, true);
 
-  lastAction = { type: 'update', id: assignmentId, prevStatus: 'Ativo' };
+  lastAction = { type: 'update', id: assignmentId, prevStatus: atual?.status || 'Ativo', prevReason: atual?.leave_reason || null };
   mostrarBotaoDesfazer();
   toast(tipo === 'afastamento'
-    ? 'Registrado: professor deixou para afastamento'
+    ? 'Afastamento registrado: ' + motivo
     : 'Registrado: professor deixou a turma');
   await recarregarAssignments();
 }
@@ -489,7 +525,7 @@ async function desfazerAcao() {
   if (lastAction.type === 'insert') {
     await supabaseClient.from('assignments').delete().eq('id', lastAction.id);
   } else if (lastAction.type === 'update') {
-    await supabaseClient.from('assignments').update({ status: lastAction.prevStatus }).eq('id', lastAction.id);
+    await supabaseClient.from('assignments').update({ status: lastAction.prevStatus, leave_reason: lastAction.prevReason || null }).eq('id', lastAction.id);
   } else if (lastAction.type === 'subst') {
     await supabaseClient.from('assignments').delete().eq('id', lastAction.newId);
     await supabaseClient.from('assignments').update({ status: lastAction.prevStatus, substituted_by_teacher_id: null }).eq('id', lastAction.oldId);
