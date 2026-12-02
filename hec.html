@@ -187,9 +187,10 @@ let horarios = []; // {dia, inicio, fim, obs, id?}
 })();
 
 async function carregarDadosBase() {
+  // Removido o filtro .eq('status', 'Ativo') para não perder atribuições
   const [p, a, o, e] = await Promise.all([
     supabaseClient.from('teachers').select('*').order('full_name'),
-    supabaseClient.from('assignments').select('*').eq('status', 'Ativo'),
+    supabaseClient.from('assignments').select('*'),
     supabaseClient.from('class_disciplines').select('*, classes(id, name, period, school_id, schools(id, name, short_name))'),
     supabaseClient.from('schools').select('*').order('name'),
   ]);
@@ -203,6 +204,8 @@ async function carregarDadosBase() {
   ofertas = o.data || [];
   escolas = e.data || [];
 
+  console.log('Base carregada — professores:', professores.length, '| assignments:', assignments.length, '| ofertas:', ofertas.length, '| escolas:', escolas.length);
+
   const sel = $('hec-professor');
   sel.innerHTML = '<option value="">Selecione...</option>' + professores.map(p => `<option value="${p.id}">${esc(p.full_name)}</option>`).join('');
   new TomSelect('#hec-professor', { create: false, sortField: 'text', placeholder: 'Buscar professor...' });
@@ -215,38 +218,23 @@ async function carregarDadosProfessor() {
   professorSelecionado = professores.find(p => p.id === profId);
   if (!professorSelecionado) return;
 
-  // 1) Verifica DACA gerada em daca_records
+  // 1) DACA gerada? (daca_records tem teacher_id)
   const { data: dacaData, error: dacaError } = await supabaseClient
     .from('daca_records')
     .select('id')
     .eq('teacher_id', profId)
     .limit(1);
-
-  if (dacaError) console.warn('Aviso ao consultar daca_records:', dacaError.message);
+  if (dacaError) console.warn('daca_records erro:', dacaError.message);
   const dacaGerada = !dacaError && dacaData && dacaData.length > 0;
 
-  // 2) Atribuições do professor (SEM filtrar por status para não perder registros)
-  let atribuicoesProf = assignments.filter(a => a.teacher_id === profId);
-
-  // 2.1) Se não houver em assignments, tenta daca_records_assignments
-  if (atribuicoesProf.length === 0) {
-    const { data: dacaAssgn, error: dacaAssgnErr } = await supabaseClient
-      .from('daca_records_assignments')
-      .select('*')
-      .eq('teacher_id', profId);
-    if (!dacaAssgnErr && dacaAssgn && dacaAssgn.length > 0) {
-      atribuicoesProf = dacaAssgn.map(x => ({
-        teacher_id: x.teacher_id,
-        class_discipline_id: x.class_discipline_id,
-        status: x.status || 'Ativo'
-      }));
-    }
-  }
-
+  // 2) Atribuições do professor (usa apenas a tabela assignments já carregada)
+  const atribuicoesProf = assignments.filter(a => a.teacher_id === profId);
   const ativas = atribuicoesProf.filter(a => a.status === 'Ativo');
   const baseParaSede = ativas.length > 0 ? ativas : atribuicoesProf;
 
-  // 3) Libera se: DACA gerada OU existem atribuições
+  console.log('Professor', profId, '| assignments encontradas:', atribuicoesProf.length, '| ativas:', ativas.length);
+
+  // 3) Libera se DACA gerada OU atribuições existirem
   if (!dacaGerada && baseParaSede.length === 0) {
     $('info-professor').style.display = 'none';
     $('card-horarios').style.display = 'none';
@@ -257,22 +245,17 @@ async function carregarDadosProfessor() {
   // 4) Cálculo da escola sede
   const porEscola = {};
   baseParaSede.forEach(a => {
+    if (!a.class_discipline_id) return;
     const oferta = ofertas.find(o => o.id === a.class_discipline_id);
-    if (!oferta) {
-      console.warn('Oferta não encontrada para class_discipline_id =', a.class_discipline_id);
-      return;
-    }
+    if (!oferta) return console.warn('Oferta não encontrada para class_discipline_id =', a.class_discipline_id);
     const sid = oferta.classes?.school_id;
-    if (!sid) {
-      console.warn('Oferta sem classes.school_id:', oferta);
-      return;
-    }
+    if (!sid) return console.warn('Oferta sem classes.school_id:', oferta.id);
     if (!porEscola[sid]) porEscola[sid] = { turmas: new Set(), aulas: 0 };
     porEscola[sid].turmas.add(oferta.classes.id);
     porEscola[sid].aulas += (oferta.lesson_count || 0);
   });
 
-  console.log('Diagnóstico HEC — professor:', profId, '| atribuições:', baseParaSede.length, '| escolas encontradas:', Object.keys(porEscola));
+  console.log('Diagnóstico HEC — professor:', profId, '| baseParaSede:', baseParaSede.length, '| escolas:', Object.keys(porEscola));
 
   const ranking = Object.entries(porEscola).map(([sid, dados]) => ({
     sid,
@@ -425,7 +408,6 @@ function imprimirHEC() {
   const validos = horarios.filter(h => h.dia && h.inicio && h.fim);
   if (validos.length === 0) return toast('Adicione ao menos um horário antes de imprimir', true);
 
-  // Cargo/Função a partir da DACA (3-PEB = PEB I, PEB II, PEB III)
   const cargoFuncao = professorSelecionado.cargo_funcao || '—';
 
   const rows = validos.map(h => `
@@ -437,7 +419,6 @@ function imprimirHEC() {
     </tr>
   `).join('');
 
-  // Observações gerais: junta todas as observações preenchidas em um bloco único
   const observacoes = validos
     .filter(h => h.obs && h.obs.trim())
     .map(h => `<p style="margin:2px 0;">• <strong>${esc(h.dia)} (${esc(h.inicio)}–${esc(h.fim)}):</strong> ${esc(h.obs)}</p>`)
