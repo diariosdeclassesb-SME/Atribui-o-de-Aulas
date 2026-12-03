@@ -107,6 +107,7 @@
     <div id="info-professor" style="display:none; margin-top:14px;">
       <div class="info-box">
         <div style="margin-bottom:6px;"><strong>Escola Sede:</strong> <span class="escola-sede" id="hec-escola-sede">—</span></div>
+        <div style="margin-bottom:6px; font-size:12px;"><strong>Tipo (DACA):</strong> <span id="hec-tipo-prof">—</span></div>
         <div style="font-size:12px;">A escola sede é onde o professor possui o maior número de turmas atribuídas.</div>
       </div>
     </div>
@@ -177,6 +178,7 @@ let professores = [], assignments = [], ofertas = [], escolas = [];
 let professorSelecionado = null;
 let escolaSede = null;
 let horarios = []; // {dia, inicio, fim, obs, id?}
+let dacaInfoProf = null; // { prof_peb, prof_categoria, prof_jornada, unidade_sede }
 
 /* ===== INICIALIZAÇÃO ===== */
 (async () => {
@@ -217,21 +219,28 @@ async function carregarDadosProfessor() {
   professorSelecionado = professores.find(p => p.id === profId);
   if (!professorSelecionado) return;
 
-  // 1) DACA gerada?
-  const { data: dacaData, error: dacaError } = await supabaseClient
-    .from('daca_records')
-    .select('id')
-    .eq('teacher_id', profId)
-    .limit(1);
-  if (dacaError) console.warn('daca_records erro:', dacaError.message);
-  const dacaGerada = !dacaError && dacaData && dacaData.length > 0;
+  // 1) Busca registro da DACA (contém prof_peb, que indica PEB I ou PEB II)
+  dacaInfoProf = null;
+  try {
+    const { data: dacaData, error: dacaError } = await supabaseClient
+      .from('daca_records')
+      .select('prof_peb, prof_categoria, prof_jornada, unidade_sede')
+      .eq('teacher_id', profId)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (dacaError) console.warn('daca_records erro:', dacaError.message);
+    if (dacaData && dacaData.length > 0) dacaInfoProf = dacaData[0];
+  } catch (e) {
+    console.warn('Falha ao buscar DACA:', e.message);
+  }
+  const dacaGerada = !!dacaInfoProf;
 
-  // 2) Atribuições do professor (usa a tabela assignments já carregada)
+  // 2) Atribuições do professor
   const atribuicoesProf = assignments.filter(a => a.teacher_id === profId);
   const ativas = atribuicoesProf.filter(a => a.status === 'Ativo');
   const baseParaSede = ativas.length > 0 ? ativas : atribuicoesProf;
 
-  console.log('Professor', profId, '| assignments encontradas:', atribuicoesProf.length, '| ativas:', ativas.length);
+  console.log('Professor', profId, '| assignments encontradas:', atribuicoesProf.length, '| ativas:', ativas.length, '| prof_peb:', dacaInfoProf?.prof_peb);
 
   // 3) Libera se DACA gerada OU atribuições existirem
   if (!dacaGerada && baseParaSede.length === 0) {
@@ -253,8 +262,6 @@ async function carregarDadosProfessor() {
     porEscola[sid].turmas.add(oferta.classes.id);
     porEscola[sid].aulas += (oferta.lesson_count || 0);
   });
-
-  console.log('Diagnóstico HEC — professor:', profId, '| baseParaSede:', baseParaSede.length, '| escolas:', Object.keys(porEscola));
 
   const ranking = Object.entries(porEscola).map(([sid, dados]) => ({
     sid,
@@ -278,6 +285,7 @@ async function carregarDadosProfessor() {
   }
 
   $('hec-escola-sede').textContent = `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`;
+  $('hec-tipo-prof').textContent = dacaInfoProf?.prof_peb || '—';
   $('info-professor').style.display = 'block';
 
   await carregarHECSalvo(profId);
@@ -407,27 +415,25 @@ async function imprimirHEC() {
   const validos = horarios.filter(h => h.dia && h.inicio && h.fim);
   if (validos.length === 0) return toast('Adicione ao menos um horário antes de imprimir', true);
 
-  // ===== Cargo/Função vem de daca_records.prof_peb =====
-  let cargoFuncao = null;
-  try {
-    const { data: dacaReg, error: dacaErr } = await supabaseClient
-      .from('daca_records')
-      .select('prof_peb, prof_categoria, prof_jornada, unidade_sede')
-      .eq('teacher_id', professorSelecionado.id)
-      .order('created_at', { ascending: false })
-      .limit(1);
-    if (dacaErr) console.warn('daca_records erro (cargo):', dacaErr.message);
-    if (dacaReg && dacaReg.length > 0) {
-      const r = dacaReg[0];
-      cargoFuncao = r.prof_peb || null;
-      console.log('DACA — prof_peb:', r.prof_peb, '| categoria:', r.prof_categoria, '| jornada:', r.prof_jornada);
+  // Garante que temos a info da DACA (pode ter sido carregada em carregarDadosProfessor)
+  if (!dacaInfoProf) {
+    try {
+      const { data: dacaReg, error: dacaErr } = await supabaseClient
+        .from('daca_records')
+        .select('prof_peb, prof_categoria, prof_jornada, unidade_sede')
+        .eq('teacher_id', professorSelecionado.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (dacaErr) console.warn('daca_records erro (cargo):', dacaErr.message);
+      if (dacaReg && dacaReg.length > 0) dacaInfoProf = dacaReg[0];
+    } catch (e) {
+      console.warn('Falha ao buscar prof_peb:', e.message);
     }
-  } catch (e) {
-    console.warn('Falha ao buscar prof_peb:', e.message);
   }
 
-  cargoFuncao = cargoFuncao || '—';
-  console.log('Cargo/Função usado no termo:', cargoFuncao);
+  const cargoFuncao = dacaInfoProf?.prof_peb || '—';
+  const ehPEB2 = String(dacaInfoProf?.prof_peb || '').toUpperCase().includes('PEB II') ||
+                 String(dacaInfoProf?.prof_peb || '').toUpperCase().includes('PEB 2');
 
   // ===== Monta o HTML =====
   const rows = validos.map(h => `
@@ -444,11 +450,38 @@ async function imprimirHEC() {
     .map(h => `<p style="margin:2px 0;">• <strong>${esc(h.dia)} (${esc(h.inicio)}–${esc(h.fim)}):</strong> ${esc(h.obs)}</p>`)
     .join('');
 
+  // ===== Texto legal: PEB II vs PEB I (padrão) =====
+  const tituloTermo = ehPEB2
+    ? 'TERMO DE CIÊNCIA – HORÁRIO DE ESTUDO COLETIVO (HEC)'
+    : 'TERMO DE CIÊNCIA DO HORÁRIO DE ESTUDO COLETIVO — H.E.C.';
+
+  const blocoLegal = ehPEB2
+    ? `
+      <p><span class="considerando">Considerando</span> o disposto no artigo 36 da Lei Municipal nº 1.442/2010, que institui o Plano de Carreira e Remuneração do Quadro do Magistério Público do Município de Santa Branca, alterada pelas Leis nº 1.655/2017, nº 1.691/2018 e nº 1.764/2022;</p>
+      <p><span class="considerando">Considerando</span> os Decretos Municipais nº 745 e nº 746, de 2026, que regulamentam o Processo de Inscrição, Escolha e Atribuição de Classes e Aulas;</p>
+      <p><span class="considerando">Considerando</span> a Resolução SME nº 06, de 30 de novembro de 2026, que estabelece as normas e os procedimentos para a realização do Horário de Estudo Coletivo – HEC, na modalidade on-line, no âmbito da Rede Municipal de Ensino de Santa Branca;</p>
+      <p><span class="considerando">DECLARO</span>, para os devidos fins, estar ciente de que:</p>
+      <p>I – Os Horários de Estudo Coletivo (HEC) organizados por ano e/ou componente curricular serão realizados no período noturno, das 18h30 às 20h10;</p>
+      <p>II – As eventuais alterações nos horários de HEC serão comunicadas previamente aos docentes, assegurando-se o cumprimento integral da carga horária prevista e respeitando-se a compatibilidade de horários nos casos de acúmulo legal de cargos;</p>
+      <p>III – A indicação do horário de preferência não garante o seu atendimento, ficando a confirmação condicionada à formação de um grupo de, no mínimo, 04 (quatro) professores, a fim de assegurar o caráter coletivo e o cumprimento da finalidade pedagógica do HEC.</p>
+      <p>Por meio deste Termo, declaro ter ciência das condições e orientações acima estabelecidas, comprometendo-me a observá-las e cumpri-las integralmente.</p>
+    `
+    : `
+      <p><span class="considerando">Considerando</span> o disposto no artigo 36 da Lei Municipal n.º 1.442/2010, que institui o Plano de Carreira e Remuneração do Quadro do Magistério Público do Município de Santa Branca, alterada pelas Leis n.º 1.655/2017, n.º 1.691/2018 e n.º 1.764/2022;</p>
+      <p><span class="considerando">Considerando</span> os Decretos Municipais nº 745 e n.º 746, de 2026, que regulamentam o Processo de Inscrição, Escolha e Atribuição de Classes e Aulas;</p>
+      <p><span class="considerando">Considerando</span> a Resolução SME n.º 06, de 30 de novembro de 2026, que estabelece as normas e os procedimentos para a realização do Horário de Estudo Coletivo - H.E.C., na modalidade on-line, no âmbito da Rede Municipal de Ensino de Santa Branca;</p>
+      <p><span class="considerando">Declaro</span>, para os devidos fins, estar ciente que:</p>
+      <p>I - Os horários de H.E.C. poderão ser reorganizados e unificados em razão da realização de palestras, cursos, oficinas pedagógicas, seminários, congressos, encontros formativos, grupos de estudos, reuniões pedagógicas, orientações técnicas, atividades vinculadas a programas e projetos educacionais, bem como outras ações de formação continuada promovidas ou autorizadas pela Secretaria Municipal de Educação;</p>
+      <p>II - As eventuais alterações nos horários de H.E.C. serão comunicadas previamente aos docentes, assegurando-se o cumprimento integral da carga horária prevista e respeitando-se a compatibilidade de horários nos casos de acúmulo legal de cargos;</p>
+      <p>III - A indicação do horário de preferência não garante o seu atendimento, ficando a confirmação condicionada à formação de um grupo de, no mínimo, 04 (quatro) professores, a fim de assegurar o caráter coletivo e o cumprimento da finalidade pedagógica do H.E.C.</p>
+      <p>Por meio deste Termo, declaro ter ciência das condições e orientações acima estabelecidas, comprometendo-me a observá-las e cumpri-las integralmente.</p>
+    `;
+
   const html = `
     <div class="comp-header">
       <h2>PREFEITURA MUNICIPAL DE SANTA BRANCA</h2>
       <p>SECRETARIA MUNICIPAL DE EDUCAÇÃO</p>
-      <p style="margin-top:10px; font-size:14px; font-weight:bold;">TERMO DE CIÊNCIA DO HORÁRIO DE ESTUDO COLETIVO — H.E.C.</p>
+      <p style="margin-top:10px; font-size:14px; font-weight:bold;">${tituloTermo}</p>
     </div>
 
     <div class="comp-info">
@@ -480,14 +513,7 @@ async function imprimirHEC() {
     ` : ''}
 
     <div class="comp-legal">
-      <p><span class="considerando">Considerando</span> o disposto no artigo 36 da Lei Municipal n.º 1.442/2010, que institui o Plano de Carreira e Remuneração do Quadro do Magistério Público do Município de Santa Branca, alterada pelas Leis n.º 1.655/2017, n.º 1.691/2018 e n.º 1.764/2022;</p>
-      <p><span class="considerando">Considerando</span> os Decretos Municipais nº 745 e n.º 746, de 2026, que regulamentam o Processo de Inscrição, Escolha e Atribuição de Classes e Aulas;</p>
-      <p><span class="considerando">Considerando</span> a Resolução SME n.º 06, de 30 de novembro de 2026, que estabelece as normas e os procedimentos para a realização do Horário de Estudo Coletivo - H.E.C., na modalidade on-line, no âmbito da Rede Municipal de Ensino de Santa Branca;</p>
-      <p><span class="considerando">Declaro</span>, para os devidos fins, estar ciente que:</p>
-      <p>I - Os horários de H.E.C. poderão ser reorganizados e unificados em razão da realização de palestras, cursos, oficinas pedagógicas, seminários, congressos, encontros formativos, grupos de estudos, reuniões pedagógicas, orientações técnicas, atividades vinculadas a programas e projetos educacionais, bem como outras ações de formação continuada promovidas ou autorizadas pela Secretaria Municipal de Educação;</p>
-      <p>II - As eventuais alterações nos horários de H.E.C. serão comunicadas previamente aos docentes, assegurando-se o cumprimento integral da carga horária prevista e respeitando-se a compatibilidade de horários nos casos de acúmulo legal de cargos;</p>
-      <p>III - A indicação do horário de preferência não garante o seu atendimento, ficando a confirmação condicionada à formação de um grupo de, no mínimo, 04 (quatro) professores, a fim de assegurar o caráter coletivo e o cumprimento da finalidade pedagógica do H.E.C.</p>
-      <p>Por meio deste Termo, declaro ter ciência das condições e orientações acima estabelecidas, comprometendo-me a observá-las e cumpri-las integralmente.</p>
+      ${blocoLegal}
     </div>
 
     <div class="comp-assinatura">
