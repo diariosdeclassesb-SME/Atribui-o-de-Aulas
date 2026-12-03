@@ -247,6 +247,13 @@ function ovCel(key, escola, campo, auto) {
   const v = (OVL[ovk] && OVL[ovk][campo] != null) ? OVL[ovk][campo] : a;
   return { ovk, a, v };
 }
+function temOv(bloco) { return Object.keys(OVL).some(k => k.startsWith(bloco + '|')); }
+function linhaVaziaEd(bloco) {
+  const key = 'x|' + bloco;
+  return `<td>${celTxt(key, '', 'escola', '')}</td><td>${celTxt(key, '', 'classes', '')}</td>`
+    + ['m', 't', 'n', 'livre', 'subs', 'aulas', 'hec', 'ha', 'hll', 'total_sm'].map(c => `<td style="text-align:center;">${celNum(key, '', c, '')}</td>`).join('')
+    + `<td><div class="assinatura-por-linha"></div></td>`;
+}
 function celNum(key, escola, campo, auto) {
   const { ovk, a, v } = ovCel(key, escola, campo, auto);
   return EDIT ? `<input class="field-edit" type="text" data-ovk="${esc(ovk)}" data-ov="${campo}" data-auto="${esc(a)}" value="${esc(v)}">` : esc(v);
@@ -599,6 +606,7 @@ function renderLinhasBloco(rotulo, bloco, lista, mm, editavel, globalTotalAulas,
   const escolasOrdenadas = Object.keys(grupos).sort();
 
   if (!temLinhas) {
+    if (EDIT || temOv(bloco)) return `<tr><td class="bloco-label">${rotulo}</td>${linhaVaziaEd(bloco)}</tr>`;
     return `<tr><td class="bloco-label">${rotulo}</td><td colspan="13" style="text-align:center;color:#6b7280;">Nenhuma turma neste bloco</td></tr>`;
   }
 
@@ -685,7 +693,7 @@ function renderLinhasBlocoSubstituicao(deixou, assumiu, mm, editavel, globalTota
   let isFirstAssumiu = isFirst && escolasDeixou.length === 0 && escolasAssumiu.length > 0;
 
   if (escolasDeixou.length === 0) {
-    html += `<tr><td colspan="13" style="text-align:center;color:#6b7280;font-size:9px;">—</td></tr>`;
+    html += (EDIT || temOv('deixou')) ? `<tr>${linhaVaziaEd('deixou')}</tr>` : `<tr><td colspan="13" style="text-align:center;color:#6b7280;font-size:9px;">—</td></tr>`;
   } else {
     escolasDeixou.forEach((escola, i) => {
       const turmas = gruposDeixou[escola];
@@ -731,7 +739,7 @@ function renderLinhasBlocoSubstituicao(deixou, assumiu, mm, editavel, globalTota
   html += `<tr><td colspan="13" class="subtitulo">Assumiu as seguintes Classes:</td></tr>`;
 
   if (escolasAssumiu.length === 0) {
-    html += `<tr><td colspan="13" style="text-align:center;color:#6b7280;font-size:9px;">—</td></tr>`;
+    html += (EDIT || temOv('assumiu')) ? `<tr>${linhaVaziaEd('assumiu')}</tr>` : `<tr><td colspan="13" style="text-align:center;color:#6b7280;font-size:9px;">—</td></tr>`;
   } else {
     escolasAssumiu.forEach((escola, i) => {
       const turmas = gruposAssumiu[escola];
