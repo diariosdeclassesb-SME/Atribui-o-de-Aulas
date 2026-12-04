@@ -240,6 +240,7 @@ function nomeCurto(nome, shortName) { if (shortName && shortName.trim()) return 
 let disciplinas = [], professores = [], ofertas = [], assignments = [], escolas = [];
 let teacherMap = {};
 let lastAction = null;
+let undoTimer = null;   // NOVO: controla o timer do botão desfazer
 
 async function carregarTudo() {
   showLoading();
@@ -439,9 +440,19 @@ function renderizarResumo(profId) {
   $('resumo-escolas').textContent = new Set(ofertasDoProf.map(o => o.classes?.school_id).filter(Boolean)).size;
 }
 
+/* ===== AJUSTADO: 1 minuto (60000 ms) e reinício do timer a cada ação ===== */
 function mostrarBotaoDesfazer() {
-  $('btn-undo').style.display = 'block';
-  setTimeout(() => { $('btn-undo').style.display = 'none'; lastAction = null; }, 59000);
+  const btn = $('btn-undo');
+  btn.style.display = 'block';
+
+  // Cancela timer anterior para reiniciar a contagem de 1 minuto
+  if (undoTimer) clearTimeout(undoTimer);
+
+  undoTimer = setTimeout(() => {
+    btn.style.display = 'none';
+    lastAction = null;
+    undoTimer = null;
+  }, 60000); // 60.000 ms = 1 minuto
 }
 
 async function atribuir(classDisciplineId) {
@@ -457,7 +468,7 @@ async function atribuir(classDisciplineId) {
 }
 
 /* ============================================================
-   AJUSTE: "Deixar" abre modal com 2 opções
+   "Deixar" abre modal com 2 opções
    ============================================================ */
 function deixar(assignmentId) {
   const profId = $('filtro-professor').value;
@@ -526,6 +537,7 @@ async function assumirSubstituto(classDisciplineId, assignmentAnteriorId) {
   toast('Substituição registrada'); await recarregarAssignments();
 }
 
+/* ===== AJUSTADO: limpa o timer ao desfazer manualmente ===== */
 async function desfazerAcao() {
   if (!lastAction) return;
   showLoading();
@@ -538,7 +550,9 @@ async function desfazerAcao() {
     await supabaseClient.from('assignments').update({ status: lastAction.prevStatus, substituted_by_teacher_id: null }).eq('id', lastAction.oldId);
   }
   hideLoading();
-  lastAction = null; $('btn-undo').style.display = 'none';
+  lastAction = null;
+  $('btn-undo').style.display = 'none';
+  if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; } // limpa timer
   toast('Ação desfeita com sucesso!');
   await recarregarAssignments();
 }
