@@ -108,7 +108,14 @@
       <div class="info-box">
         <div style="margin-bottom:6px;"><strong>Escola Sede:</strong> <span class="escola-sede" id="hec-escola-sede">—</span></div>
         <div style="margin-bottom:6px; font-size:12px;"><strong>Tipo (DACA):</strong> <span id="hec-tipo-prof">—</span></div>
-        <div style="font-size:12px;">A escola sede é onde o professor possui o maior número de turmas atribuídas.</div>
+        <div id="bloco-sede-empate" style="display:none; margin:10px 0; padding:10px; border:1px solid #f59e0b; background:#fffbeb; border-radius:6px;">
+          <label for="hec-sede-escolha" style="display:block; font-weight:600; font-size:13px; margin-bottom:6px;">
+            ⚠️ Empate no número de turmas — escolha a Escola Sede:
+          </label>
+          <select id="hec-sede-escolha" onchange="escolherSede(this.value)" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;"></select>
+        </div>
+        <div id="aviso-sede-daca" style="display:none; margin:8px 0; padding:8px 10px; border:1px solid #f59e0b; background:#fffbeb; border-radius:6px; font-size:12px;"></div>
+        <div style="font-size:12px;">A escola sede é onde o professor possui o maior número de turmas atribuídas. Em caso de empate entre escolas, a escolha é feita manualmente.</div>
       </div>
     </div>
   </div>
@@ -177,6 +184,8 @@ const DIAS_SEMANA = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-fe
 let professores = [], assignments = [], ofertas = [], escolas = [];
 let professorSelecionado = null;
 let escolaSede = null;
+let escolasEmpatadas = []; // escolas empatadas no maior nº de turmas
+let rankingEscolas = [];
 let horarios = []; // {dia, inicio, fim, obs, id?}
 let dacaInfoProf = null; // { prof_peb, prof_categoria, prof_jornada, unidade_sede }
 
@@ -271,20 +280,31 @@ async function carregarDadosProfessor() {
     curto: nomeCurto(escolas.find(e => e.id === sid)?.name, escolas.find(e => e.id === sid)?.short_name)
   })).sort((a, b) => {
     if (b.turmas !== a.turmas) return b.turmas - a.turmas;
-    if (b.aulas !== a.aulas) return b.aulas - a.aulas;
     return a.nome.localeCompare(b.nome);
   });
+  rankingEscolas = ranking;
 
-  escolaSede = ranking[0] || null;
-
-  if (!escolaSede) {
+  if (ranking.length === 0) {
+    escolaSede = null; escolasEmpatadas = [];
     $('info-professor').style.display = 'none';
     $('card-horarios').style.display = 'none';
     $('card-salvos').style.display = 'none';
     return toast('Não foi possível identificar a escola sede. Verifique se as turmas do professor têm escola vinculada.', true);
   }
 
-  $('hec-escola-sede').textContent = `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`;
+  // Empate = mais de uma escola com o maior número de turmas.
+  // Sem empate: sede automática. Com empate: escolha gravada -> escola da DACA -> escolha manual.
+  const maxTurmas = ranking[0].turmas;
+  escolasEmpatadas = ranking.filter(r => r.turmas === maxTurmas);
+  if (escolasEmpatadas.length === 1) {
+    escolaSede = escolasEmpatadas[0];
+  } else {
+    escolaSede = escolasEmpatadas.find(r => r.sid === professorSelecionado.sede_school_id)
+      || escolaIndicadaPelaDaca(escolasEmpatadas)
+      || null;
+  }
+
+  renderSede();
   $('hec-tipo-prof').textContent = dacaInfoProf?.prof_peb || '—';
   $('info-professor').style.display = 'block';
 
@@ -293,6 +313,64 @@ async function carregarDadosProfessor() {
   $('card-horarios').style.display = 'block';
   if (horarios.length === 0) adicionarHorario();
   renderHorarios();
+}
+
+/* ===== ESCOLA SEDE ===== */
+function normalizarTexto(t) {
+  return String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+// Procura, entre as escolas informadas, a que corresponde ao texto 'unidade_sede' gravado na DACA.
+// Só devolve se houver exatamente uma correspondência.
+function escolaIndicadaPelaDaca(lista) {
+  const alvo = normalizarTexto(dacaInfoProf?.unidade_sede);
+  if (!alvo) return null;
+  const achadas = lista.filter(r => {
+    if (String(dacaInfoProf.unidade_sede) === r.sid) return true;
+    const esc_ = escolas.find(e => e.id === r.sid);
+    const nomes = [esc_?.name, esc_?.short_name, r.curto].map(normalizarTexto).filter(Boolean);
+    return nomes.some(n => n === alvo || n.includes(alvo) || alvo.includes(n));
+  });
+  return achadas.length === 1 ? achadas[0] : null;
+}
+
+function renderSede() {
+  const empate = escolasEmpatadas.length > 1;
+  $('hec-escola-sede').textContent = escolaSede
+    ? `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`
+    : 'Escolha a escola sede abaixo';
+
+  $('bloco-sede-empate').style.display = empate ? 'block' : 'none';
+  if (empate) {
+    $('hec-sede-escolha').innerHTML = '<option value="">Selecione...</option>' + escolasEmpatadas.map(r =>
+      `<option value="${r.sid}" ${escolaSede?.sid === r.sid ? 'selected' : ''}>${esc(r.nome)} — ${r.turmas} turma${r.turmas > 1 ? 's' : ''}, ${r.aulas} aula${r.aulas !== 1 ? 's' : ''}</option>`
+    ).join('');
+  }
+
+  // Sem empate: avisa se a DACA indica outra escola como sede.
+  const aviso = $('aviso-sede-daca');
+  aviso.style.display = 'none';
+  if (!empate && escolaSede) {
+    const daca = escolaIndicadaPelaDaca(rankingEscolas);
+    if (daca && daca.sid !== escolaSede.sid) {
+      aviso.innerHTML = `⚠️ A DACA deste professor indica <strong>${esc(daca.nome)}</strong> como sede, mas a escola com mais turmas atribuídas é <strong>${esc(escolaSede.nome)}</strong>. Confira se a DACA precisa ser atualizada.`;
+      aviso.style.display = 'block';
+    }
+  }
+}
+
+async function escolherSede(sid) {
+  const escolhida = escolasEmpatadas.find(r => r.sid === sid) || null;
+  escolaSede = escolhida;
+  renderSede();
+  if (!escolhida || !professorSelecionado) return;
+
+  const { error } = await supabaseClient.from('teachers').update({ sede_school_id: sid }).eq('id', professorSelecionado.id);
+  if (error) {
+    return toast('Sede definida só nesta tela; não foi possível gravar a escolha: ' + error.message, true);
+  }
+  professorSelecionado.sede_school_id = sid;
+  toast('Escola sede definida: ' + escolhida.curto);
 }
 
 async function carregarHECSalvo(profId) {
@@ -388,7 +466,8 @@ function renderHorarios() {
 
 /* ===== SALVAR ===== */
 async function salvarHEC() {
-  if (!professorSelecionado || !escolaSede) return toast('Carregue um professor com atribuições ativas primeiro', true);
+  if (!professorSelecionado) return toast('Carregue um professor com atribuições ativas primeiro', true);
+  if (!escolaSede) return toast('Há empate no número de turmas: escolha a Escola Sede antes de salvar.', true);
 
   const validos = horarios.filter(h => h.dia && h.inicio && h.fim && h.inicio < h.fim);
   if (validos.length === 0) return toast('Informe ao menos um horário válido (início antes do fim)', true);
@@ -411,7 +490,8 @@ async function salvarHEC() {
 
 /* ===== IMPRIMIR ===== */
 async function imprimirHEC() {
-  if (!professorSelecionado || !escolaSede) return toast('Carregue um professor com atribuições ativas primeiro', true);
+  if (!professorSelecionado) return toast('Carregue um professor com atribuições ativas primeiro', true);
+  if (!escolaSede) return toast('Há empate no número de turmas: escolha a Escola Sede antes de imprimir.', true);
   const validos = horarios.filter(h => h.dia && h.inicio && h.fim);
   if (validos.length === 0) return toast('Adicione ao menos um horário antes de imprimir', true);
 
