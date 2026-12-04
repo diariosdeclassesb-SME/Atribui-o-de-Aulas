@@ -619,6 +619,7 @@ function gerarComprovante() {
   const prof = teacherMap[profId];
   const disc = disciplinas.find(d => d.id === prof?.discipline_id);
   
+  /* ----- Turmas atribuídas (ativas) ----- */
   const ativas = assignments.filter(a => a.teacher_id === profId && a.status === 'Ativo');
   const ofertasDoProf = ativas.map(a => {
     const o = ofertas.find(x => x.id === a.class_discipline_id);
@@ -626,12 +627,35 @@ function gerarComprovante() {
     return { ...o, tipo: a.assignment_type };
   }).filter(Boolean);
 
-  if (ofertasDoProf.length === 0) return toast('O professor não possui turmas atribuídas.', true);
+  /* ----- Turmas que o professor deixou -----
+     'Substituído' entra aqui porque só chega a esse status quando a turma
+     já tinha sido deixada e outro professor a assumiu depois. */
+  const STATUS_DEIXOU = ['Deixou a turma', 'Deixou para Afastamento', 'Substituído'];
+  const deixadas = assignments
+    .filter(a => a.teacher_id === profId && STATUS_DEIXOU.includes(a.status))
+    .map(a => {
+      const o = ofertas.find(x => x.id === a.class_discipline_id);
+      if (!o) return null;
+      const afastamento = a.status === 'Deixou para Afastamento';
+      let situacao = 'Deixou a turma';
+      if (afastamento) situacao = 'Afastamento: ' + (a.leave_reason || 'motivo não informado');
+      else if (a.status === 'Substituído') {
+        const sub = teacherMap[a.substituted_by_teacher_id]?.full_name;
+        situacao = 'Deixou a turma' + (sub ? ' (assumida por ' + sub + ')' : ' (já assumida por substituto)');
+      }
+      return { ...o, tipo: a.assignment_type, situacao };
+    })
+    .filter(Boolean);
+
+  if (ofertasDoProf.length === 0 && deixadas.length === 0) {
+    return toast('O professor não possui turmas atribuídas nem deixadas.', true);
+  }
 
   const titulares = ofertasDoProf.filter(o => o.tipo === 'Titular');
   const cargas = ofertasDoProf.filter(o => o.tipo === 'Carga Suplementar');
   const subs = ofertasDoProf.filter(o => o.tipo === 'Substituição');
   const totalAulas = ofertasDoProf.reduce((s, o) => s + (o.lesson_count || 0), 0);
+  const totalAulasDeixadas = deixadas.reduce((s, o) => s + (o.lesson_count || 0), 0);
 
   const rows = [];
   const addRows = (lista, label) => {
@@ -652,6 +676,32 @@ function gerarComprovante() {
   addRows(cargas, 'Fase 2 — Carga Suplementar');
   addRows(subs, 'Fase 3 — Substituição');
 
+  if (ofertasDoProf.length === 0) {
+    rows.push('<tr><td colspan="5" style="text-align:center; font-style:italic;">Nenhuma turma atribuída no momento.</td></tr>');
+  }
+
+  /* ----- Bloco das turmas deixadas (só aparece se houver) ----- */
+  const blocoDeixadas = deixadas.length === 0 ? '' : `
+    <p style="font-size:14px; font-weight:bold; margin:0 0 8px;">TURMAS DEIXADAS PELO PROFESSOR</p>
+    <table class="comp-table">
+      <thead><tr>
+        <th>Escola</th><th>Turma</th><th>Período</th><th>Disciplina</th><th>Situação</th>
+        <th style="text-align:center; width: 60px;">Aulas</th>
+      </tr></thead>
+      <tbody>${deixadas.map(o => `<tr>
+        <td>${esc(o.classes?.schools?.name || '—')}</td>
+        <td>${esc(o.classes?.name || '—')}</td>
+        <td>${esc(o.classes?.period || '—')}</td>
+        <td>${esc(o.disciplines?.name || '—')}</td>
+        <td>${esc(o.situacao)}</td>
+        <td style="text-align:center;">${o.lesson_count || 0}</td>
+      </tr>`).join('')}</tbody>
+      <tfoot><tr>
+        <td colspan="5" style="text-align:right; font-weight:bold;">TOTAL DE AULAS DEIXADAS:</td>
+        <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulasDeixadas}</td>
+      </tr></tfoot>
+    </table>`;
+
   const html = `
     <div class="comp-header">
       <h2>PREFEITURA MUNICIPAL DE SANTA BRANCA</h2>
@@ -663,6 +713,7 @@ function gerarComprovante() {
       <p><strong>Disciplina:</strong> ${esc(disc?.name || '—')}</p>
       <p><strong>Data da Emissão:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
     </div>
+    <p style="font-size:14px; font-weight:bold; margin:0 0 8px;">TURMAS ATRIBUÍDAS</p>
     <table class="comp-table">
       <thead><tr>
         <th>Escola</th><th>Turma</th><th>Período</th><th>Disciplina</th>
@@ -674,6 +725,7 @@ function gerarComprovante() {
         <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulas}</td>
       </tr></tfoot>
     </table>
+    ${blocoDeixadas}
     <div class="comp-assinatura">
       <div class="linha"></div>
       <p>Assinatura do(a) Professor(a)</p>
