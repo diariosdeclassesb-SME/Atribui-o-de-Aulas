@@ -678,14 +678,13 @@ function gerarComprovante() {
   const rows = [];
   const addRows = (lista, label) => {
     if (lista.length === 0) return;
-    rows.push(`<tr><td colspan="6" style="background:#f9fafb; font-weight:bold; text-align:center;">${label}</td></tr>`);
+    rows.push(`<tr><td colspan="5" style="background:#f9fafb; font-weight:bold; text-align:center;">${label}</td></tr>`);
     lista.forEach(o => {
       rows.push(`<tr>
         <td>${esc(o.classes?.schools?.name || '—')}</td>
         <td>${esc(o.classes?.name || '—')}</td>
         <td>${esc(o.classes?.period || '—')}</td>
         <td>${esc(o.disciplines?.name || '—')}</td>
-        <td>${esc(o.deixada ? o.situacao : 'Em vigor')}</td>
         <td style="text-align:center;">${o.lesson_count}</td>
       </tr>`);
     });
@@ -696,7 +695,7 @@ function gerarComprovante() {
   addRows(subs, 'Fase 3 — Substituição');
 
   if (todasAtribuidas.length === 0) {
-    rows.push('<tr><td colspan="6" style="text-align:center; font-style:italic;">Nenhuma turma atribuída.</td></tr>');
+    rows.push('<tr><td colspan="5" style="text-align:center; font-style:italic;">Nenhuma turma atribuída.</td></tr>');
   }
 
   /* ----- Bloco das turmas deixadas (só aparece se houver) ----- */
@@ -735,17 +734,17 @@ function gerarComprovante() {
     <p style="font-size:14px; font-weight:bold; margin:0 0 8px;">TURMAS ATRIBUÍDAS</p>
     <table class="comp-table">
       <thead><tr>
-        <th>Escola</th><th>Turma</th><th>Período</th><th>Disciplina</th><th>Situação</th>
+        <th>Escola</th><th>Turma</th><th>Período</th><th>Disciplina</th>
         <th style="text-align:center; width: 60px;">Aulas</th>
       </tr></thead>
       <tbody>${rows.join('')}</tbody>
       <tfoot>
         <tr>
-          <td colspan="5" style="text-align:right; font-weight:bold;">TOTAL DE AULAS ATRIBUÍDAS (EM VIGOR):</td>
+          <td colspan="4" style="text-align:right; font-weight:bold;">TOTAL DE AULAS ATRIBUÍDAS (EM VIGOR):</td>
           <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulas}</td>
         </tr>
         ${deixadas.length ? `<tr>
-          <td colspan="5" style="text-align:right; font-weight:bold;">TOTAL DE AULAS REGISTRADAS (INCLUINDO DEIXADAS):</td>
+          <td colspan="4" style="text-align:right; font-weight:bold;">TOTAL DE AULAS REGISTRADAS (INCLUINDO DEIXADAS):</td>
           <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulasRegistradas}</td>
         </tr>` : ''}
       </tfoot>
