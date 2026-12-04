@@ -638,7 +638,7 @@ function gerarComprovante() {
   const ofertasDoProf = ativas.map(a => {
     const o = ofertas.find(x => x.id === a.class_discipline_id);
     if (!o) return null;
-    return { ...o, tipo: a.assignment_type };
+    return { ...o, tipo: a.assignment_type, situacao: 'Em vigor', deixada: false };
   }).filter(Boolean);
 
   /* ----- Turmas que o professor deixou -----
@@ -657,7 +657,7 @@ function gerarComprovante() {
         const sub = teacherMap[a.substituted_by_teacher_id]?.full_name;
         situacao = 'Deixou a turma' + (sub ? ' (assumida por ' + sub + ')' : ' (já assumida por substituto)');
       }
-      return { ...o, tipo: a.assignment_type, situacao };
+      return { ...o, tipo: a.assignment_type, situacao, deixada: true };
     })
     .filter(Boolean);
 
@@ -665,22 +665,27 @@ function gerarComprovante() {
     return toast('O professor não possui turmas atribuídas nem deixadas.', true);
   }
 
-  const titulares = ofertasDoProf.filter(o => o.tipo === 'Titular');
-  const cargas = ofertasDoProf.filter(o => o.tipo === 'Carga Suplementar');
-  const subs = ofertasDoProf.filter(o => o.tipo === 'Substituição');
+  /* A tabela "Turmas Atribuídas" é o registro de tudo o que o professor pegou:
+     inclui as turmas em vigor e as que ele deixou depois. */
+  const todasAtribuidas = [...ofertasDoProf, ...deixadas];
+  const titulares = todasAtribuidas.filter(o => o.tipo === 'Titular');
+  const cargas = todasAtribuidas.filter(o => o.tipo === 'Carga Suplementar');
+  const subs = todasAtribuidas.filter(o => o.tipo === 'Substituição');
   const totalAulas = ofertasDoProf.reduce((s, o) => s + (o.lesson_count || 0), 0);
+  const totalAulasRegistradas = todasAtribuidas.reduce((s, o) => s + (o.lesson_count || 0), 0);
   const totalAulasDeixadas = deixadas.reduce((s, o) => s + (o.lesson_count || 0), 0);
 
   const rows = [];
   const addRows = (lista, label) => {
     if (lista.length === 0) return;
-    rows.push(`<tr><td colspan="5" style="background:#f9fafb; font-weight:bold; text-align:center;">${label}</td></tr>`);
+    rows.push(`<tr><td colspan="6" style="background:#f9fafb; font-weight:bold; text-align:center;">${label}</td></tr>`);
     lista.forEach(o => {
       rows.push(`<tr>
         <td>${esc(o.classes?.schools?.name || '—')}</td>
         <td>${esc(o.classes?.name || '—')}</td>
         <td>${esc(o.classes?.period || '—')}</td>
         <td>${esc(o.disciplines?.name || '—')}</td>
+        <td>${esc(o.deixada ? o.situacao : 'Em vigor')}</td>
         <td style="text-align:center;">${o.lesson_count}</td>
       </tr>`);
     });
@@ -690,8 +695,8 @@ function gerarComprovante() {
   addRows(cargas, 'Fase 2 — Carga Suplementar');
   addRows(subs, 'Fase 3 — Substituição');
 
-  if (ofertasDoProf.length === 0) {
-    rows.push('<tr><td colspan="5" style="text-align:center; font-style:italic;">Nenhuma turma atribuída no momento.</td></tr>');
+  if (todasAtribuidas.length === 0) {
+    rows.push('<tr><td colspan="6" style="text-align:center; font-style:italic;">Nenhuma turma atribuída.</td></tr>');
   }
 
   /* ----- Bloco das turmas deixadas (só aparece se houver) ----- */
@@ -730,14 +735,20 @@ function gerarComprovante() {
     <p style="font-size:14px; font-weight:bold; margin:0 0 8px;">TURMAS ATRIBUÍDAS</p>
     <table class="comp-table">
       <thead><tr>
-        <th>Escola</th><th>Turma</th><th>Período</th><th>Disciplina</th>
+        <th>Escola</th><th>Turma</th><th>Período</th><th>Disciplina</th><th>Situação</th>
         <th style="text-align:center; width: 60px;">Aulas</th>
       </tr></thead>
       <tbody>${rows.join('')}</tbody>
-      <tfoot><tr>
-        <td colspan="4" style="text-align:right; font-weight:bold;">TOTAL DE AULAS ATRIBUÍDAS:</td>
-        <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulas}</td>
-      </tr></tfoot>
+      <tfoot>
+        <tr>
+          <td colspan="5" style="text-align:right; font-weight:bold;">TOTAL DE AULAS ATRIBUÍDAS (EM VIGOR):</td>
+          <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulas}</td>
+        </tr>
+        ${deixadas.length ? `<tr>
+          <td colspan="5" style="text-align:right; font-weight:bold;">TOTAL DE AULAS REGISTRADAS (INCLUINDO DEIXADAS):</td>
+          <td style="text-align:center; font-weight:bold; font-size:15px;">${totalAulasRegistradas}</td>
+        </tr>` : ''}
+      </tfoot>
     </table>
     ${blocoDeixadas}
     <div class="comp-assinatura">
