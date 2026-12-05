@@ -309,6 +309,8 @@
   <div class="modal-rel-box">
     <div class="modal-rel-head"><h2>Relatório escrito — análise dos resultados</h2><button class="btn btn-secondary" onclick="fecharRelatorioEscrito()">✕</button></div>
     <div class="modal-rel-body">
+      <label for="rel-datas">Data(s) da atribuição (opcional — aparece na abertura do texto)</label>
+      <input id="rel-datas" placeholder="Ex.: 03 e 04 de dezembro de 2026" oninput="atualizarPreviewRelatorio()" style="margin-bottom:12px;">
       <label for="rel-obs">Observações da comissão (opcional — entram no relatório antes das considerações finais)</label>
       <textarea id="rel-obs" rows="3" placeholder="Ex.: Encerrada a 1ª fase da atribuição; pendências serão tratadas na próxima reunião..." oninput="atualizarPreviewRelatorio()"></textarea>
       <div id="rel-preview"></div>
@@ -802,7 +804,7 @@ function exportarExcel() {
 }
 
 /* ===================== RELATÓRIO ESCRITO (PDF) ===================== */
-const relEscrito = { cfg: null, logo: null, logoUrl: undefined, graficos: {}, obs: '' };
+const relEscrito = { cfg: null, logo: null, logoUrl: undefined, graficos: {}, obs: '', datas: '' };
 
 const fmtN = (n) => Number(n || 0).toLocaleString('pt-BR');
 const fmtPct = (a, b) => (b ? (a * 100 / b) : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
@@ -859,7 +861,9 @@ function montarBlocosRelatorio(obs) {
   if (!ofertasEstado.length) {
     p('Não há turmas ofertadas para os filtros selecionados, portanto não foi possível analisar o andamento da atribuição.');
   } else {
-    p(`Na data de emissão deste relatório, o processo de atribuição de aulas encontra-se ${faseProcesso(pctTurmas)}. Das ${fmtN(ofertasEstado.length)} turmas ofertadas, ${fmtN(atrib.length)} (${fmtPct(atrib.length, ofertasEstado.length)}) já possuem professor, o que corresponde a ${fmtN(aulasAtrib)} das ${fmtN(aulasTotal)} aulas disponíveis (${fmtPct(aulasAtrib, aulasTotal)}). ` +
+    const datasAtrib = (relEscrito.datas || '').trim();
+    const abertura = datasAtrib ? `O processo de atribuição de aulas, realizado em ${datasAtrib}, encontra-se ${faseProcesso(pctTurmas)}.` : `De acordo com os registros do sistema, o processo de atribuição de aulas encontra-se ${faseProcesso(pctTurmas)}.`;
+    p(`${abertura} Das ${fmtN(ofertasEstado.length)} turmas ofertadas, ${fmtN(atrib.length)} (${fmtPct(atrib.length, ofertasEstado.length)}) já possuem professor, o que corresponde a ${fmtN(aulasAtrib)} das ${fmtN(aulasTotal)} aulas disponíveis (${fmtPct(aulasAtrib, aulasTotal)}). ` +
       (pend.length ? `Permanecem ${fmtN(pend.length)} ${plural(pend.length, 'turma sem professor', 'turmas sem professor')}, somando ${fmtN(aulasPend)} ${plural(aulasPend, 'aula', 'aulas')}.` : 'Todas as turmas ofertadas foram atribuídas.'));
   }
   p(`Entre os ${fmtN(nProf)} professores ativos considerados, ${fmtN(profAtrib)} (${fmtPct(profAtrib, nProf)}) atribuíram aulas e ${fmtN(semAtrib.length)} (${fmtPct(semAtrib.length, nProf)}) ${plural(semAtrib.length, 'ainda não realizou atribuição', 'ainda não realizaram atribuição')}.` +
@@ -1020,6 +1024,7 @@ function cabecalhoRelatorioHtml() {
 }
 function atualizarPreviewRelatorio() {
   relEscrito.obs = $('rel-obs').value;
+  relEscrito.datas = $('rel-datas').value;
   $('rel-preview').innerHTML = cabecalhoRelatorioHtml() + blocosParaHtml(montarBlocosRelatorio(relEscrito.obs));
 }
 
@@ -1057,6 +1062,7 @@ async function abrirRelatorioEscrito() {
   showLoading();
   try { await carregarConfigRelatorio(); capturarGraficos(); } finally { hideLoading(); }
   $('rel-obs').value = relEscrito.obs || '';
+  $('rel-datas').value = relEscrito.datas || '';
   atualizarPreviewRelatorio();
   $('modal-rel').classList.add('show');
 }
@@ -1072,6 +1078,7 @@ function baixarPdfRelatorio() {
   setTimeout(() => {
     try {
       relEscrito.obs = $('rel-obs').value;
+      relEscrito.datas = $('rel-datas').value;
       const B = montarBlocosRelatorio(relEscrito.obs);
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
