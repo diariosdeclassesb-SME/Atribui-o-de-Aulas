@@ -297,13 +297,6 @@ async function carregarDaca(teacherId) {
   dadosDaca = { titular: [], carga: [], deixou: [], assumiu: [] };
   (data || []).forEach(r => { dadosDaca[r.bloco].push(r); });
 
-  /* ============================================================
-     AJUSTE: Turmas de Fase 1 (Titular) que foram DEIXADAS precisam
-     continuar aparecendo em I - Lotação (histórico).
-     Além disso, o novo status 'Deixou para Afastamento' precisa
-     entrar em "Deixou as seguintes Classes" — e o texto
-     "Afastamento" NÃO deve aparecer no DACA.
-     ============================================================ */
   try {
     const { data: extras, error: errExtras } = await supabaseClient
       .from('assignments')
