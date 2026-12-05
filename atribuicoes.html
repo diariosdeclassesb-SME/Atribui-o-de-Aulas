@@ -410,12 +410,13 @@ function renderCartao(o, fase) {
   } else if (estado.status === 'Deixada') {
     const nome = teacherMap[estado.assignment.teacher_id]?.full_name || '—';
     if (estado.afastamento) {
+      // Titular se afastou e ninguém assumiu: aparece como disponível para substituição
       const motivo = estado.assignment.leave_reason;
-      badge = `<span class="badge badge-afastamento">Afastamento: ${esc(nome)}</span>${motivo ? `<div style="font-size:9.5px; font-weight:600; color:#991b1b; margin-top:4px; line-height:1.25;">${esc(motivo)}</div>` : ''}`;
+      badge = `<span class="badge badge-free">Disponível para substituição</span><div class="info-troca">Titular: ${esc(nome)}${motivo ? ` <span class="motivo">(${esc(motivo)})</span>` : ''}</div>`;
     } else {
       badge = `<span class="badge badge-left">Deixada: ${esc(nome)}</span>`;
     }
-    classeEstado = 'estado-deixada';
+    classeEstado = estado.afastamento ? 'estado-livre' : 'estado-deixada';
     if (fase === 'Substituição' || fase === 'Carga Suplementar') {
       acao = `<button class="btn btn-success btn-sm" onclick="assumirSubstituto('${o.id}', '${estado.assignment.id}')">Assumir</button>`;
     } else {
