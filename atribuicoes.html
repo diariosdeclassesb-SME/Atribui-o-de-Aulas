@@ -404,10 +404,10 @@ function renderCartao(o, fase) {
       badge = `<span class="badge badge-left">Deixada: ${esc(nome)}</span>`;
     }
     classeEstado = 'estado-deixada';
-    if (fase === 'Substituição') {
+    if (fase === 'Substituição' || fase === 'Carga Suplementar') {
       acao = `<button class="btn btn-success btn-sm" onclick="assumirSubstituto('${o.id}', '${estado.assignment.id}')">Assumir</button>`;
     } else {
-      acao = '<div class="texto-info">Mude para Fase 3</div>';
+      acao = '<div class="texto-info">Mude para Fase 2 ou 3</div>';
     }
     acao += `<button class="btn btn-secondary btn-sm" style="margin-top:5px;" onclick="gerarComprovanteDeixada('${estado.assignment.id}')">🖨️ Imprimir comprovante</button>`;
   }
@@ -526,10 +526,12 @@ async function confirmarDeixar(tipo) {
 async function assumirSubstituto(classDisciplineId, assignmentAnteriorId) {
   const profId = $('filtro-professor').value;
   if (!profId) return toast('Selecione um professor primeiro', true);
+  // Na Fase 2 a aula é registrada como Carga Suplementar; na Fase 3, como Substituição
+  const tipoAtribuicao = $('filtro-fase').value === 'Carga Suplementar' ? 'Carga Suplementar' : 'Substituição';
   showLoading();
   const { error: e1 } = await supabaseClient.from('assignments').update({ status: 'Substituído', substituted_by_teacher_id: profId }).eq('id', assignmentAnteriorId);
   if (e1) { hideLoading(); return toast(e1.message, true); }
-  const { data, error: e2 } = await supabaseClient.from('assignments').insert({ class_discipline_id: classDisciplineId, teacher_id: profId, assignment_type: 'Substituição', status: 'Ativo' }).select().single();
+  const { data, error: e2 } = await supabaseClient.from('assignments').insert({ class_discipline_id: classDisciplineId, teacher_id: profId, assignment_type: tipoAtribuicao, status: 'Ativo' }).select().single();
   hideLoading();
   if (e2) return toast(e2.message, true);
   lastAction = { type: 'subst', newId: data.id, oldId: assignmentAnteriorId, prevStatus: 'Ativo' };
