@@ -7,6 +7,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 <style>
@@ -141,6 +143,30 @@
   .ts-control { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 6px; display: flex; align-items: center; }
   .ts-dropdown { font-size: 14px; }
   .ts-dropdown .option { padding: 8px 12px; }
+
+  /* ===== Relatório escrito (PDF) ===== */
+  .btn-pdf { background: #b91c1c; color: white; } .btn-pdf:hover { background: #991b1b; }
+  .modal-rel { position: fixed; inset: 0; background: rgba(17,24,39,.55); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-rel.show { display: flex; }
+  .modal-rel-box { background: #fff; border-radius: 10px; width: min(920px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .modal-rel-head { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-rel-head h2 { margin: 0; font-size: 16px; }
+  .modal-rel-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+  .modal-rel-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-rel textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; }
+  #rel-preview { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 22px 26px; background: #fff; font-size: 14px; line-height: 1.6; }
+  #rel-preview .rp-cab { display: flex; align-items: center; gap: 16px; justify-content: center; text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 10px; }
+  #rel-preview .rp-cab img { max-height: 70px; max-width: 90px; }
+  #rel-preview .rp-cab span { font-size: 12px; color: var(--muted); }
+  #rel-preview .rp-titulo { text-align: center; font-weight: 700; font-size: 16px; color: #1e40af; margin: 16px 0 4px; }
+  #rel-preview .rp-sub { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  #rel-preview h3 { font-size: 15px; color: #1e40af; border-bottom: 1px solid var(--border); padding-bottom: 4px; margin: 22px 0 10px; }
+  #rel-preview p { margin: 0 0 10px; } #rel-preview ul { margin: 0 0 10px; padding-left: 22px; } #rel-preview li { margin-bottom: 4px; }
+  #rel-preview .rp-scroll { overflow-x: auto; margin-bottom: 12px; }
+  #rel-preview table { font-size: 13px; } #rel-preview th { background: var(--primary); color: #fff; text-transform: none; font-size: 12px; }
+  #rel-preview .rp-imgs { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
+  #rel-preview .rp-imgs img { flex: 1; min-width: 0; max-width: 100%; max-height: 240px; object-fit: contain; }
+  #rel-preview .center { text-align: center; }
 </style>
 </head>
 <body>
@@ -174,6 +200,7 @@
         <button class="btn btn-primary" onclick="carregarRelatorio()">Filtrar</button>
         <button class="btn btn-secondary" onclick="limparFiltros()">Limpar</button>
         <button class="btn btn-excel" onclick="exportarExcel()">⬇ Exportar Excel</button>
+        <button class="btn btn-pdf" onclick="abrirRelatorioEscrito()" title="Relatório com análise escrita dos resultados">📄 Relatório escrito (PDF)</button>
         <select id="exp-modo" style="width:auto;" title="Define quais professores vão para a aba Professores do Excel">
           <option value="tudo">Excel: todos os professores</option>
           <option value="tela">Excel: só a lista exibida</option>
@@ -260,6 +287,21 @@
     <div class="secao-titulo" id="sec-faltantes">Turmas não atribuídas</div>
     <div class="toolbar no-print"><button class="btn-mini" onclick="expandirTodos('lista-faltantes', true)">Expandir tudo</button><button class="btn-mini" onclick="expandirTodos('lista-faltantes', false)">Recolher tudo</button></div>
     <div id="lista-faltantes"><div class="empty">Carregando...</div></div>
+  </div>
+</div>
+
+<div class="modal-rel no-print" id="modal-rel">
+  <div class="modal-rel-box">
+    <div class="modal-rel-head"><h2>Relatório escrito — análise dos resultados</h2><button class="btn btn-secondary" onclick="fecharRelatorioEscrito()">✕</button></div>
+    <div class="modal-rel-body">
+      <label for="rel-obs">Observações da comissão (opcional — entram no relatório antes das considerações finais)</label>
+      <textarea id="rel-obs" rows="3" placeholder="Ex.: Encerrada a 1ª fase da atribuição; pendências serão tratadas na próxima reunião..." oninput="atualizarPreviewRelatorio()"></textarea>
+      <div id="rel-preview"></div>
+    </div>
+    <div class="modal-rel-foot">
+      <button class="btn btn-secondary" onclick="fecharRelatorioEscrito()">Fechar</button>
+      <button class="btn btn-pdf" onclick="baixarPdfRelatorio()">⬇ Baixar PDF</button>
+    </div>
   </div>
 </div>
 
@@ -742,6 +784,381 @@ function exportarExcel() {
   } finally {
     hideLoading();
   }
+}
+
+/* ===================== RELATÓRIO ESCRITO (PDF) ===================== */
+const relEscrito = { cfg: null, logo: null, logoUrl: undefined, graficos: {}, obs: '' };
+
+const fmtN = (n) => Number(n || 0).toLocaleString('pt-BR');
+const fmtPct = (a, b) => (b ? (a * 100 / b) : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+const plural = (n, s, p) => (n === 1 ? s : p);
+function listaTexto(arr) { return arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1]; }
+function mediana(arr) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a, b) => a - b), m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function faseProcesso(pct) {
+  if (pct >= 100) return 'concluído';
+  if (pct >= 90) return 'em fase final';
+  if (pct >= 70) return 'em estágio avançado';
+  if (pct >= 40) return 'em andamento';
+  return 'em estágio inicial';
+}
+function descricaoFiltros() {
+  const sel = (id) => { const s = $(id); return s && s.value ? s.options[s.selectedIndex].textContent.trim() : null; };
+  const partes = [];
+  const e = sel('f-escola'), d = sel('f-disciplina'), per = $('f-periodo').value, n = $('f-professor').value.trim();
+  if (e) partes.push('escola: ' + e);
+  if (per) partes.push('período: ' + per);
+  if (d) partes.push('disciplina: ' + d);
+  if (n) partes.push('professor: "' + n + '"');
+  return partes.length ? 'Filtros aplicados - ' + partes.join('; ') + '.' : 'Abrangência: toda a rede municipal (sem filtros).';
+}
+
+/* Monta o conteúdo do relatório como blocos neutros (h, p, ul, table, imgs).
+   O mesmo conteúdo alimenta a pré-visualização em HTML e o PDF. */
+function montarBlocosRelatorio(obs) {
+  const B = [];
+  let nSec = 0;
+  const h = (t) => B.push({ t: 'h', text: `${++nSec}. ${t}` });
+  const p = (text) => B.push({ t: 'p', text });
+  const ul = (items) => { if (items.length) B.push({ t: 'ul', items }); };
+  const tb = (head, rows, center = []) => B.push({ t: 'table', head, rows, center });
+  const soma = (l) => l.reduce((s, o) => s + (o.lesson_count || 0), 0);
+
+  const { professores, ofertasEstado } = ctxRel;
+  const atrib = ofertasEstado.filter(o => o.estado.status === 'Atribuída');
+  const pend = ofertasEstado.filter(o => o.estado.status !== 'Atribuída');
+  const aulasTotal = soma(ofertasEstado), aulasAtrib = soma(atrib), aulasPend = soma(pend);
+  const sits = professores.map(pr => ({ pr, s: situacaoDoProf(pr) }));
+  const nProf = professores.length;
+  const profAtrib = sits.filter(x => x.s.atrib).length;
+  const semAtrib = sits.filter(x => !x.s.atrib).map(x => x.pr);
+  const afastados = professores.filter(pr => afastadosPorProfessor[pr.id]);
+  const pctTurmas = ofertasEstado.length ? atrib.length * 100 / ofertasEstado.length : 0;
+  const escolasPend = dadosAndamento.filter(e => e.total - e.atrib > 0);
+
+  /* ---- 1. Visão geral ---- */
+  h('Visão geral do processo');
+  if (!ofertasEstado.length) {
+    p('Não há turmas ofertadas para os filtros selecionados, portanto não foi possível analisar o andamento da atribuição.');
+  } else {
+    p(`Na data de emissão deste relatório, o processo de atribuição de aulas encontra-se ${faseProcesso(pctTurmas)}. Das ${fmtN(ofertasEstado.length)} turmas ofertadas, ${fmtN(atrib.length)} (${fmtPct(atrib.length, ofertasEstado.length)}) já possuem professor, o que corresponde a ${fmtN(aulasAtrib)} das ${fmtN(aulasTotal)} aulas disponíveis (${fmtPct(aulasAtrib, aulasTotal)}). ` +
+      (pend.length ? `Permanecem ${fmtN(pend.length)} ${plural(pend.length, 'turma sem professor', 'turmas sem professor')}, somando ${fmtN(aulasPend)} ${plural(aulasPend, 'aula', 'aulas')}.` : 'Todas as turmas ofertadas foram atribuídas.'));
+  }
+  p(`Entre os ${fmtN(nProf)} professores ativos considerados, ${fmtN(profAtrib)} (${fmtPct(profAtrib, nProf)}) atribuíram aulas e ${fmtN(semAtrib.length)} (${fmtPct(semAtrib.length, nProf)}) ${plural(semAtrib.length, 'ainda não realizou atribuição', 'ainda não realizaram atribuição')}.` +
+    (afastados.length ? ` Dos que atribuíram, ${fmtN(afastados.length)} ${plural(afastados.length, 'professor deixou', 'professores deixaram')} turmas posteriormente por afastamento.` : ''));
+  tb(['Indicador', 'Total', 'Atribuído', 'Pendente', '% atribuído'], [
+    ['Professores', fmtN(nProf), fmtN(profAtrib), fmtN(semAtrib.length), fmtPct(profAtrib, nProf)],
+    ['Turmas', fmtN(ofertasEstado.length), fmtN(atrib.length), fmtN(pend.length), fmtPct(atrib.length, ofertasEstado.length)],
+    ['Aulas', fmtN(aulasTotal), fmtN(aulasAtrib), fmtN(aulasPend), fmtPct(aulasAtrib, aulasTotal)],
+  ], [1, 2, 3, 4]);
+  const g = relEscrito.graficos;
+  const linha1 = [g.turmas, g.professores].filter(Boolean);
+  if (linha1.length) B.push({ t: 'imgs', items: linha1 });
+  const linha2 = [g.porEscola, g.topProf].filter(Boolean);
+  if (linha2.length) B.push({ t: 'imgs', items: linha2 });
+
+  /* ---- 2. Andamento por escola ---- */
+  if (dadosAndamento.length) {
+    h('Andamento por escola');
+    const concl = dadosAndamento.filter(e => e.total - e.atrib === 0);
+    let txt = `Foram analisadas ${dadosAndamento.length} ${plural(dadosAndamento.length, 'escola', 'escolas')} com turmas ofertadas. `;
+    if (concl.length === dadosAndamento.length) txt += 'Todas concluíram a atribuição integralmente.';
+    else if (concl.length) txt += `${concl.length} ${plural(concl.length, 'escola concluiu', 'escolas concluíram')} a atribuição integralmente (${listaTexto(concl.map(e => e.nome))}). `;
+    else txt += 'Nenhuma escola concluiu a atribuição integralmente. ';
+    if (escolasPend.length) {
+      const top = escolasPend.slice().sort((a, b) => (b.total - b.atrib) - (a.total - a.atrib) || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 3);
+      txt += `As maiores pendências estão em ${listaTexto(top.map(e => `${e.nome} (${e.total - e.atrib} ${plural(e.total - e.atrib, 'turma', 'turmas')} e ${e.aulasTotal - e.aulasAtrib} aulas)`))}. `;
+      txt += `O menor índice de atribuição é o da escola ${dadosAndamento[0].nome}, com ${dadosAndamento[0].pct}% das turmas atribuídas.`;
+    }
+    p(txt.trim());
+    tb(['Escola', 'Turmas (atrib./total)', '% atribuído', 'Aulas (atrib./total)', 'Turmas pendentes'],
+      dadosAndamento.map(e => [e.nome, `${e.atrib} / ${e.total}`, e.pct + '%', `${e.aulasAtrib} / ${e.aulasTotal}`, String(e.total - e.atrib)]), [1, 2, 3, 4]);
+  }
+
+  /* ---- 3. Pendências ---- */
+  const porDisc = {};
+  pend.forEach(o => {
+    const k = o.discipline_id || '_';
+    const d = porDisc[k] || (porDisc[k] = { id: k, nome: o.disciplines?.name || '-', turmas: 0, aulas: 0 });
+    d.turmas++; d.aulas += o.lesson_count || 0;
+  });
+  const semPorDisc = {};
+  semAtrib.forEach(pr => { if (pr.discipline_id) semPorDisc[pr.discipline_id] = (semPorDisc[pr.discipline_id] || 0) + 1; });
+  const discPend = Object.values(porDisc).sort((a, b) => b.aulas - a.aulas || a.nome.localeCompare(b.nome, 'pt-BR'));
+  if (pend.length) {
+    h('Turmas não atribuídas');
+    const porPer = {};
+    pend.forEach(o => { const k = o.classes?.period || 'Não informado'; porPer[k] = porPer[k] || { t: 0, a: 0 }; porPer[k].t++; porPer[k].a += o.lesson_count || 0; });
+    const perTxt = Object.keys(porPer).sort((a, b) => ordemPeriodo(a) - ordemPeriodo(b)).map(k => `${k}: ${porPer[k].t} ${plural(porPer[k].t, 'turma', 'turmas')} (${porPer[k].a} aulas)`);
+    p(`As ${fmtN(pend.length)} turmas pendentes distribuem-se em ${discPend.length} ${plural(discPend.length, 'disciplina', 'disciplinas')}. A disciplina com maior volume de aulas pendentes é ${discPend[0].nome}, com ${discPend[0].turmas} ${plural(discPend[0].turmas, 'turma', 'turmas')} e ${discPend[0].aulas} aulas. Por período, a distribuição é a seguinte - ${listaTexto(perTxt)}.`);
+    tb(['Disciplina', 'Turmas pendentes', 'Aulas pendentes', 'Professores da disciplina sem atribuição'],
+      discPend.map(d => [d.nome, String(d.turmas), String(d.aulas), String(semPorDisc[d.id] || 0)]), [1, 2, 3]);
+  }
+
+  /* ---- 4. Distribuição da carga ---- */
+  const ativos = professores.map(pr => ({ pr, info: turmasPorProfessor[pr.id] })).filter(x => x.info && x.info.turmas.length > 0);
+  if (ativos.length) {
+    h('Distribuição da carga entre os professores');
+    const aulasArr = ativos.map(x => x.info.aulas);
+    const media = aulasArr.reduce((s, v) => s + v, 0) / aulasArr.length;
+    const maior = ativos.slice().sort((a, b) => b.info.aulas - a.info.aulas)[0];
+    const menor = ativos.slice().sort((a, b) => a.info.aulas - b.info.aulas)[0];
+    const fmt1 = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    const tipos = {};
+    atrib.forEach(o => { const t = o.estado.assignment.assignment_type || 'Não informado'; tipos[t] = tipos[t] || { n: 0, a: 0 }; tipos[t].n++; tipos[t].a += o.lesson_count || 0; });
+    const tiposTxt = Object.keys(tipos).sort((a, b) => tipos[b].n - tipos[a].n).map(t => `${t}: ${tipos[t].n} ${plural(tipos[t].n, 'turma', 'turmas')} (${tipos[t].a} aulas)`);
+    const multi = ativos.filter(x => x.info.escolas.size > 1).length;
+    const tres = ativos.filter(x => x.info.escolas.size >= 3).length;
+    p(`${fmtN(ativos.length)} ${plural(ativos.length, 'professor possui', 'professores possuem')} turmas atribuídas no momento. A média é de ${fmt1(media)} aulas por professor (mediana de ${fmt1(mediana(aulasArr))}), variando de ${menor.info.aulas} aulas (${menor.pr.full_name}) a ${maior.info.aulas} aulas (${maior.pr.full_name}).`);
+    ul([
+      `Tipos de atribuição - ${tiposTxt.join('; ')}.`,
+      `${multi} ${plural(multi, 'professor atua', 'professores atuam')} em mais de uma escola (${fmtPct(multi, ativos.length)}), dos quais ${tres} ${plural(tres, 'atua', 'atuam')} em três ou mais escolas.`,
+    ]);
+    const top = ativos.slice().sort((a, b) => b.info.aulas - a.info.aulas || a.pr.full_name.localeCompare(b.pr.full_name, 'pt-BR')).slice(0, 5);
+    tb(['Professores com maior carga', 'Disciplina', 'Turmas', 'Aulas', 'Escolas'],
+      top.map(x => [x.pr.full_name, x.pr.disciplines?.name || '-', String(x.info.turmas.length), String(x.info.aulas), String(x.info.escolas.size)]), [2, 3, 4]);
+  }
+
+  /* ---- 5. Afastamentos ---- */
+  let totalSemProfAfast = 0;
+  if (afastados.length) {
+    h('Professores afastados');
+    const porMotivo = {}; let totalTurmas = 0;
+    afastados.forEach(pr => {
+      const regs = afastadosPorProfessor[pr.id];
+      new Set(regs.map(r => r.motivo)).forEach(m => { porMotivo[m] = (porMotivo[m] || 0) + 1; });
+      totalTurmas += regs.length; totalSemProfAfast += regs.filter(r => !r.comProfessor).length;
+    });
+    const motivos = Object.keys(porMotivo).sort((a, b) => porMotivo[b] - porMotivo[a] || a.localeCompare(b, 'pt-BR'));
+    p(`${afastados.length} ${plural(afastados.length, 'professor se afastou', 'professores se afastaram')} após atribuir aulas, deixando ${totalTurmas} ${plural(totalTurmas, 'turma', 'turmas')}. ` +
+      (totalSemProfAfast ? `Dessas, ${totalSemProfAfast} ${plural(totalSemProfAfast, 'ainda está sem professor', 'ainda estão sem professor')}` + (totalTurmas > totalSemProfAfast ? ` e ${totalTurmas - totalSemProfAfast} já ${plural(totalTurmas - totalSemProfAfast, 'foi reatribuída', 'foram reatribuídas')}` : '') + '. ' : 'Todas as turmas deixadas já foram reatribuídas. ') +
+      `O principal motivo registrado é "${motivos[0]}" (${porMotivo[motivos[0]]} ${plural(porMotivo[motivos[0]], 'professor', 'professores')}).`);
+    tb(['Motivo do afastamento', 'Professores'], motivos.map(m => [m, String(porMotivo[m])]), [1]);
+    const linhasAf = afastados.slice().sort((a, b) => {
+      const sa = afastadosPorProfessor[a.id].filter(r => !r.comProfessor).length, sb = afastadosPorProfessor[b.id].filter(r => !r.comProfessor).length;
+      return sb - sa || (a.full_name || '').localeCompare(b.full_name || '', 'pt-BR');
+    }).map(pr => {
+      const regs = afastadosPorProfessor[pr.id];
+      return [pr.full_name, pr.disciplines?.name || '-', [...new Set(regs.map(r => r.motivo))].join(' / '), String(regs.length), String(regs.filter(r => !r.comProfessor).length)];
+    });
+    tb(['Professor', 'Disciplina', 'Motivo', 'Turmas deixadas', 'Sem professor'], linhasAf, [3, 4]);
+  }
+
+  /* ---- 6. Professores sem atribuição ---- */
+  if (semAtrib.length) {
+    h('Professores sem atribuição');
+    const cont = {};
+    semAtrib.forEach(pr => { const k = pr.disciplines?.name || 'Sem disciplina'; cont[k] = (cont[k] || 0) + 1; });
+    const ordCont = Object.keys(cont).sort((a, b) => cont[b] - cont[a] || a.localeCompare(b, 'pt-BR'));
+    p(`${fmtN(semAtrib.length)} ${plural(semAtrib.length, 'professor ainda não atribuiu', 'professores ainda não atribuíram')} aulas (${fmtPct(semAtrib.length, nProf)} do total). A maior concentração está em ${listaTexto(ordCont.slice(0, 3).map(k => `${k} (${cont[k]})`))}.`);
+    tb(['Professor', 'Disciplina'], semAtrib.slice().sort((a, b) => (a.disciplines?.name || '').localeCompare(b.disciplines?.name || '', 'pt-BR') || (a.full_name || '').localeCompare(b.full_name || '', 'pt-BR')).map(pr => [pr.full_name, pr.disciplines?.name || '-']));
+  }
+
+  /* ---- Observações da comissão (opcional) ---- */
+  if (obs && obs.trim()) {
+    nSec++; B.push({ t: 'h', text: `${nSec}. Observações da comissão` });
+    obs.trim().split(/\n+/).forEach(par => p(par));
+  }
+
+  /* ---- Considerações finais ---- */
+  h('Considerações e pontos de atenção');
+  const pontos = [];
+  if (ofertasEstado.length && !pend.length) pontos.push('Não há turmas pendentes: a atribuição está completa para os filtros selecionados.');
+  if (pend.length) pontos.push(`Restam ${fmtN(pend.length)} turmas (${fmtN(aulasPend)} aulas) sem professor, distribuídas em ${escolasPend.length} ${plural(escolasPend.length, 'escola', 'escolas')}.`);
+  const alocaveis = discPend.filter(d => semPorDisc[d.id]);
+  const criticas = discPend.filter(d => !semPorDisc[d.id]);
+  if (alocaveis.length) pontos.push(`Há professores sem atribuição em disciplinas que ainda têm turmas pendentes - ${listaTexto(alocaveis.map(d => `${d.nome}: ${d.turmas} ${plural(d.turmas, 'turma pendente', 'turmas pendentes')} e ${semPorDisc[d.id]} ${plural(semPorDisc[d.id], 'professor sem atribuição', 'professores sem atribuição')}`))} -, o que indica possibilidade de alocação direta.`);
+  if (criticas.length) pontos.push(`${plural(criticas.length, 'Na disciplina', 'Nas disciplinas')} ${listaTexto(criticas.map(d => d.nome))} há turmas pendentes e nenhum professor da própria disciplina sem atribuição, sendo necessário avaliar alternativas como carga suplementar, substituição ou convocação de novos profissionais.`);
+  if (totalSemProfAfast) pontos.push(`${totalSemProfAfast} ${plural(totalSemProfAfast, 'turma deixada', 'turmas deixadas')} por afastamento ${plural(totalSemProfAfast, 'segue', 'seguem')} sem professor e ${plural(totalSemProfAfast, 'exige', 'exigem')} reatribuição prioritária.`);
+  if (semAtrib.length && !alocaveis.length && pend.length === 0) pontos.push(`${semAtrib.length} ${plural(semAtrib.length, 'professor permanece', 'professores permanecem')} sem atribuição, sem turmas pendentes correspondentes em sua disciplina.`);
+  const tresEsc = ativos.filter(x => x.info.escolas.size >= 3).length;
+  if (tresEsc) pontos.push(`${tresEsc} ${plural(tresEsc, 'professor atua', 'professores atuam')} em três ou mais escolas, o que pode demandar atenção quanto a deslocamentos e compatibilidade de horários.`);
+  if (!pontos.length) pontos.push('Nenhum ponto crítico identificado nos dados analisados.');
+  ul(pontos);
+  p('Este relatório foi gerado automaticamente a partir dos dados registrados no sistema na data de emissão e reflete os filtros indicados no topo do documento.');
+  return B;
+}
+
+/* ---------- Pré-visualização (HTML) ---------- */
+function blocosParaHtml(B) {
+  return B.map(b => {
+    if (b.t === 'h') return `<h3>${esc(b.text)}</h3>`;
+    if (b.t === 'p') return `<p>${esc(b.text)}</p>`;
+    if (b.t === 'ul') return `<ul>${b.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
+    if (b.t === 'imgs') return `<div class="rp-imgs">${b.items.map(i => `<img src="${i.src}" alt="Gráfico">`).join('')}</div>`;
+    if (b.t === 'table') {
+      const al = (i) => (b.center || []).includes(i) ? ' class="center"' : '';
+      return `<div class="rp-scroll"><table><thead><tr>${b.head.map((c, i) => `<th${al(i)}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map((c, i) => `<td${al(i)}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    return '';
+  }).join('');
+}
+function cabecalhoRelatorioHtml() {
+  const c = relEscrito.cfg || {};
+  const linhas = [c.secretaria, c.endereco, [c.telefone, c.email].filter(Boolean).join(' | ')].filter(Boolean);
+  return `<div class="rp-cab">${relEscrito.logo ? `<img src="${relEscrito.logo.src}" alt="Brasão">` : ''}<div><b>${esc(c.prefeitura || 'Prefeitura Municipal de Santa Branca')}</b>${linhas.map(l => `<br><span>${esc(l)}</span>`).join('')}</div></div>
+    <div class="rp-titulo">RELATÓRIO DE ANÁLISE DA ATRIBUIÇÃO DE AULAS</div>
+    <div class="rp-sub">Emitido em ${new Date().toLocaleDateString('pt-BR')}<br>${esc(descricaoFiltros())}</div>`;
+}
+function atualizarPreviewRelatorio() {
+  relEscrito.obs = $('rel-obs').value;
+  $('rel-preview').innerHTML = cabecalhoRelatorioHtml() + blocosParaHtml(montarBlocosRelatorio(relEscrito.obs));
+}
+
+/* ---------- Recursos (configurações, brasão, gráficos) ---------- */
+function carregarImagem(url) {
+  return new Promise(res => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || 300, h = img.naturalHeight || 300;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        res({ src: c.toDataURL('image/png'), w, h });
+      } catch (e) { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = url;
+  });
+}
+async function carregarConfigRelatorio() {
+  try {
+    const { data } = await supabaseClient.from('daca_settings').select('*').eq('id', 1).maybeSingle();
+    relEscrito.cfg = data || {};
+  } catch (e) { relEscrito.cfg = relEscrito.cfg || {}; }
+  const url = relEscrito.cfg.logo_url || null;
+  if (url !== relEscrito.logoUrl) { relEscrito.logoUrl = url; relEscrito.logo = url ? await carregarImagem(url) : null; }
+}
+function capturarGraficos() {
+  const cap = (c) => (c && c.canvas) ? { src: c.canvas.toDataURL('image/png'), w: c.canvas.width, h: c.canvas.height } : null;
+  relEscrito.graficos = { turmas: cap(charts.turmas), professores: cap(charts.professores), porEscola: cap(charts.porEscola), topProf: cap(charts.topProf) };
+}
+
+async function abrirRelatorioEscrito() {
+  if (!ctxRel.ofertasEstado.length && !ctxRel.professores.length) return toast('Não há dados para gerar o relatório');
+  showLoading();
+  try { await carregarConfigRelatorio(); capturarGraficos(); } finally { hideLoading(); }
+  $('rel-obs').value = relEscrito.obs || '';
+  atualizarPreviewRelatorio();
+  $('modal-rel').classList.add('show');
+}
+function fecharRelatorioEscrito() { $('modal-rel').classList.remove('show'); }
+
+/* ---------- PDF ---------- */
+function S(s) { // mantém só caracteres que a fonte padrão do PDF suporta
+  return String(s ?? '').replace(/[–—]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^\u0009\u000A\u0020-\u00FF•…]/g, '');
+}
+function baixarPdfRelatorio() {
+  if (!window.jspdf) return toast('Biblioteca de PDF não carregou. Verifique a conexão.');
+  showLoading();
+  setTimeout(() => {
+    try {
+      relEscrito.obs = $('rel-obs').value;
+      const B = montarBlocosRelatorio(relEscrito.obs);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const W = 210, H = 297, M = 15, CW = W - 2 * M, LIMITE = H - 18;
+      const cfg = relEscrito.cfg || {};
+      let y = M;
+      const ensure = (h) => { if (y + h > LIMITE) { doc.addPage(); y = M; } };
+
+      // Cabeçalho
+      let logoH = 0;
+      if (relEscrito.logo) {
+        const lg = relEscrito.logo; let lw = 22 * lg.w / lg.h, lh = 22;
+        if (lw > 30) { lw = 30; lh = lw * lg.h / lg.w; }
+        try { doc.addImage(lg.src, 'PNG', M, y, lw, lh); logoH = lh; } catch (e) {}
+      }
+      let ty = y + 4;
+      doc.setTextColor(17, 24, 39);
+      const linhaCab = (txt, size, bold) => {
+        if (!txt) return;
+        doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
+        doc.text(S(txt), W / 2, ty, { align: 'center' }); ty += size * 0.42 + 1.2;
+      };
+      linhaCab(cfg.prefeitura || 'Prefeitura Municipal de Santa Branca', 13, true);
+      linhaCab(cfg.secretaria, 10, false);
+      linhaCab(cfg.endereco, 8, false);
+      linhaCab([cfg.telefone, cfg.email].filter(Boolean).join('  |  '), 8, false);
+      y = Math.max(y + logoH, ty) + 2;
+      doc.setDrawColor(37, 99, 235); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
+
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(30, 64, 175);
+      doc.text('RELATÓRIO DE ANÁLISE DA ATRIBUIÇÃO DE AULAS', W / 2, y, { align: 'center' }); y += 6;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(107, 114, 128);
+      doc.text(S('Emitido em ' + new Date().toLocaleDateString('pt-BR')), W / 2, y, { align: 'center' }); y += 4.5;
+      doc.splitTextToSize(S(descricaoFiltros()), CW).forEach(l => { doc.text(l, W / 2, y, { align: 'center' }); y += 4.2; });
+      y += 5;
+
+      B.forEach(b => {
+        if (b.t === 'h') {
+          ensure(22);
+          y += 3;
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(30, 64, 175);
+          doc.text(S(b.text), M, y); y += 1.8;
+          doc.setDrawColor(209, 213, 219); doc.setLineWidth(0.3); doc.line(M, y, W - M, y); y += 5.5;
+        } else if (b.t === 'p') {
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(31, 41, 55);
+          doc.splitTextToSize(S(b.text), CW).forEach(l => { ensure(5.4); doc.text(l, M, y); y += 5.4; });
+          y += 2.5;
+        } else if (b.t === 'ul') {
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(31, 41, 55);
+          b.items.forEach(it => {
+            const ls = doc.splitTextToSize(S(it), CW - 7);
+            ls.forEach((l, i) => {
+              ensure(5.4);
+              if (i === 0) { doc.setFillColor(31, 41, 55); doc.circle(M + 2, y - 1.2, 0.6, 'F'); }
+              doc.text(l, M + 6, y); y += 5.4;
+            });
+            y += 1;
+          });
+          y += 1.5;
+        } else if (b.t === 'imgs') {
+          const gap = 4, n = b.items.length, w = (CW - gap * (n - 1)) / n;
+          const hs = b.items.map(i => w * i.h / i.w), hmax = Math.min(Math.max(...hs), 80);
+          ensure(hmax + 4);
+          b.items.forEach((i, k) => {
+            const hh = Math.min(hs[k], hmax), ww = hh === hs[k] ? w : w * hh / hs[k];
+            try { doc.addImage(i.src, 'PNG', M + k * (w + gap) + (w - ww) / 2, y, ww, hh); } catch (e) {}
+          });
+          y += hmax + 5;
+        } else if (b.t === 'table') {
+          ensure(26);
+          const colStyles = {}; (b.center || []).forEach(i => { colStyles[i] = { halign: 'center' }; });
+          doc.autoTable({
+            startY: y, margin: { left: M, right: M, bottom: 18 },
+            head: [b.head.map(S)], body: b.rows.map(r => r.map(S)),
+            styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, textColor: [31, 41, 55], lineColor: [229, 231, 235], lineWidth: 0.1 },
+            headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold', halign: 'left' },
+            alternateRowStyles: { fillColor: [249, 250, 251] },
+            columnStyles: colStyles,
+            didParseCell: (d) => { if (d.section === 'head' && (b.center || []).includes(d.column.index)) d.cell.styles.halign = 'center'; },
+          });
+          y = doc.lastAutoTable.finalY + 6;
+        }
+      });
+
+      // Rodapé com numeração
+      const total = doc.getNumberOfPages();
+      for (let i = 1; i <= total; i++) {
+        doc.setPage(i);
+        doc.setDrawColor(209, 213, 219); doc.setLineWidth(0.2); doc.line(M, H - 13, W - M, H - 13);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(107, 114, 128);
+        doc.text(S((cfg.prefeitura || 'Prefeitura Municipal de Santa Branca') + ' - Análise da Atribuição de Aulas'), M, H - 8.5);
+        doc.text(`Página ${i} de ${total}`, W - M, H - 8.5, { align: 'right' });
+      }
+      doc.save(`Relatorio_Analise_${new Date().toISOString().slice(0, 10)}.pdf`);
+      toast('PDF gerado com sucesso!');
+    } catch (e) {
+      console.error(e);
+      toast('Erro ao gerar PDF');
+    } finally {
+      hideLoading();
+    }
+  }, 50);
 }
 
 function limparFiltros() {
