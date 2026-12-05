@@ -299,8 +299,9 @@ async function carregarDadosProfessor() {
   if (escolasEmpatadas.length === 1) {
     escolaSede = escolasEmpatadas[0];
   } else {
-    escolaSede = escolasEmpatadas.find(r => r.sid === professorSelecionado.sede_school_id)
-      || escolaIndicadaPelaDaca(escolasEmpatadas)
+    // A sede registrada na DACA é a fonte oficial: prevalece sobre escolha manual antiga.
+    escolaSede = escolaIndicadaPelaDaca(escolasEmpatadas)
+      || escolasEmpatadas.find(r => r.sid === professorSelecionado.sede_school_id)
       || null;
   }
 
@@ -321,21 +322,63 @@ function normalizarTexto(t) {
 }
 
 // Procura, entre as escolas informadas, a que corresponde ao texto 'unidade_sede' gravado na DACA.
-// Só devolve se houver exatamente uma correspondência.
+// Tenta em ordem: id exato -> nome igual -> um nome contém o outro (prefere o mais específico) -> palavras em comum.
+// Só devolve se houver um vencedor inequívoco.
+const PALAVRAS_GENERICAS = new Set(['emef','emei','emeief','emeb','ee','eme','escola','municipal','estadual','professor','professora','prof','profa','de','da','do','das','dos','e','dr','dra','pref','vereador','e m e f','centro','educacional']);
+function tokensEscola(t) {
+  return normalizarTexto(t).split(' ').filter(w => w && !PALAVRAS_GENERICAS.has(w));
+}
+function nomesDaEscola(r) {
+  const esc_ = escolas.find(e => e.id === r.sid);
+  return [esc_?.name, esc_?.short_name, r.nome, r.curto].filter(Boolean);
+}
 function escolaIndicadaPelaDaca(lista) {
-  const alvo = normalizarTexto(dacaInfoProf?.unidade_sede);
+  const bruto = dacaInfoProf?.unidade_sede;
+  const alvo = normalizarTexto(bruto);
   if (!alvo) return null;
-  const achadas = lista.filter(r => {
-    if (String(dacaInfoProf.unidade_sede) === r.sid) return true;
-    const esc_ = escolas.find(e => e.id === r.sid);
-    const nomes = [esc_?.name, esc_?.short_name, r.curto].map(normalizarTexto).filter(Boolean);
-    return nomes.some(n => n === alvo || n.includes(alvo) || alvo.includes(n));
-  });
-  return achadas.length === 1 ? achadas[0] : null;
+
+  // 1) id exato
+  const porId = lista.filter(r => String(bruto).trim() === r.sid);
+  if (porId.length === 1) return porId[0];
+
+  // 2) nome exatamente igual (após normalizar)
+  const iguais = lista.filter(r => nomesDaEscola(r).some(n => normalizarTexto(n) === alvo));
+  if (iguais.length === 1) return iguais[0];
+
+  // 3) um contém o outro: fica com a escola cujo nome casado é o mais longo (mais específico)
+  const contem = lista.map(r => {
+    let melhor = 0;
+    nomesDaEscola(r).forEach(n => {
+      const nn = normalizarTexto(n);
+      if (nn && (nn.includes(alvo) || alvo.includes(nn))) melhor = Math.max(melhor, nn.length);
+    });
+    return { r, melhor };
+  }).filter(x => x.melhor > 0).sort((a, b) => b.melhor - a.melhor);
+  if (contem.length === 1) return contem[0].r;
+  if (contem.length > 1 && contem[0].melhor > contem[1].melhor) return contem[0].r;
+
+  // 4) palavras relevantes em comum (ignora "EMEF", "Prof.", "de"...)
+  const tAlvo = new Set(tokensEscola(bruto));
+  if (tAlvo.size) {
+    const pont = lista.map(r => {
+      let melhor = 0;
+      nomesDaEscola(r).forEach(n => {
+        const comuns = tokensEscola(n).filter(w => tAlvo.has(w)).length;
+        melhor = Math.max(melhor, comuns);
+      });
+      return { r, melhor };
+    }).filter(x => x.melhor > 0).sort((a, b) => b.melhor - a.melhor);
+    if (pont.length === 1) return pont[0].r;
+    if (pont.length > 1 && pont[0].melhor > pont[1].melhor) return pont[0].r;
+  }
+
+  console.warn('DACA unidade_sede não casou com as escolas empatadas:', bruto, lista.map(r => r.nome));
+  return null;
 }
 
 function renderSede() {
-  const empate = escolasEmpatadas.length > 1;
+  const resolvidoPelaDaca = escolasEmpatadas.length > 1 && !!escolaSede && escolaIndicadaPelaDaca(escolasEmpatadas)?.sid === escolaSede.sid;
+  const empate = escolasEmpatadas.length > 1 && !resolvidoPelaDaca;
   $('hec-escola-sede').textContent = escolaSede
     ? `${escolaSede.nome} (${escolaSede.turmas} turma${escolaSede.turmas > 1 ? 's' : ''})`
     : 'Escolha a escola sede abaixo';
