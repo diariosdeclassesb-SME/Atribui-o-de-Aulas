@@ -342,7 +342,11 @@ function carregarRelatorio() {
   const aulasSobra = aulasTotal - aulasAtrib;
 
   const ofertaIds = new Set(ofertasEstado.map(o => o.id));
+  afastadosPorProfessor = calcularAfastamentos(professores, ofertaIds);
+  // Professor que atribuiu turmas na Fase 1 e depois se afastou (PAA, AEE, outro cargo etc.)
+  // continua contando como "atribuiu": ele só deixou as turmas, não ficou sem atribuição.
   const profsComAtrib = new Set(cache.assignments.filter(a => a.status === 'Ativo' && ofertaIds.has(a.class_discipline_id)).map(a => a.teacher_id));
+  Object.keys(afastadosPorProfessor).forEach(id => profsComAtrib.add(id));
   const profsFiltradosIds = new Set(professores.map(p => p.id));
   const profsAtribuidos = [...profsComAtrib].filter(id => profsFiltradosIds.has(id)).length;
   const profsSemAtribuir = professores.length - profsAtribuidos;
@@ -357,7 +361,6 @@ function carregarRelatorio() {
   $('t-escolas-total').textContent = escolasFiltradas.length; $('t-escolas-com').textContent = escolasComAtrib; $('t-escolas-falta').textContent = escolasComFalta;
 
   ctxRel = { professores, ofertasEstado };
-  afastadosPorProfessor = calcularAfastamentos(professores, ofertaIds);
   $('t-prof-afast').textContent = Object.keys(afastadosPorProfessor).length;
   renderAfastados(professores);
   renderAndamento(ofertasEstado);
@@ -400,6 +403,11 @@ function descTurma(o) {
   return `${nomeCurto(o?.classes?.schools?.name, o?.classes?.schools?.short_name)} — ${o?.classes?.name || ''} (${o?.classes?.period || ''}) — ${o?.disciplines?.name || ''}`;
 }
 
+// Corrige erros de digitação conhecidos no motivo gravado (ex.: "FUNÇÂO RESTRITA" -> "FUNÇÃO RESTRITA")
+function normalizarMotivo(m) {
+  return String(m || '').trim().replace(/FUN[ÇC][ÂA]O\s+RESTRITA/gi, 'FUNÇÃO RESTRITA');
+}
+
 // Afastamento = registro em que o professor deixou a turma para afastamento (com motivo).
 // Se depois entrou um substituto, o status vira "Substituído", mas o motivo continua gravado.
 function calcularAfastamentos(professores, ofertaIds) {
@@ -414,7 +422,7 @@ function calcularAfastamentos(professores, ofertaIds) {
     const outro = comProfessor ? cache.professores.find(t => t.id === estado.assignment.teacher_id) : null;
     if (!porProf[a.teacher_id]) porProf[a.teacher_id] = [];
     porProf[a.teacher_id].push({
-      motivo: a.leave_reason,
+      motivo: normalizarMotivo(a.leave_reason),
       oferta: ofertaMap.get(a.class_discipline_id),
       comProfessor,
       atribuidaA: comProfessor ? (outro?.full_name || '(não identificado)') : null,
@@ -474,7 +482,10 @@ function renderAndamento(ofertasEstado) {
 
 function situacaoDoProf(p) {
   const info = turmasPorProfessor[p.id];
-  return { atrib: !!info && info.turmas.length > 0, afast: !!afastadosPorProfessor[p.id] };
+  const afast = !!afastadosPorProfessor[p.id];
+  const ativas = !!info && info.turmas.length > 0;
+  // atrib = tem ou teve turmas atribuídas (afastar-se não apaga a atribuição feita na Fase 1)
+  return { atrib: ativas || afast, ativas, afast };
 }
 function passaSituacao(p) {
   const s = situacaoDoProf(p);
@@ -545,7 +556,7 @@ function desenharTabelaProfessores() {
     const info = turmasPorProfessor[p.id];
     const s = situacaoDoProf(p);
     let badge = s.atrib ? '<span class="badge badge-ok">Atribuiu</span>' : '<span class="badge badge-falta">Sem atribuição</span>';
-    if (s.afast) badge += ' <span class="badge" style="background:#fef3c7;color:#92400e;">Afastado</span>';
+    if (s.afast) badge += ' <span class="badge" style="background:#fef3c7;color:#92400e;">Afastado' + (s.ativas ? '' : ' (turmas deixadas)') + '</span>';
     return `
       <tr class="prof-row" data-teacher="${p.id}" onclick="toggleDetalhes('${p.id}', this)">
         <td class="center"><span class="toggle">▶</span></td>
