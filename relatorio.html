@@ -167,6 +167,17 @@
   #rel-preview .rp-imgs { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
   #rel-preview .rp-imgs img { flex: 1; min-width: 0; max-width: 100%; max-height: 240px; object-fit: contain; }
   #rel-preview .center { text-align: center; }
+  /* ===== Barra de ações (botões em linha, visual suave) ===== */
+  .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .acoes-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .acoes-saida { margin-left: auto; }
+  .acoes .btn { padding: 7px 14px; font-size: 13px; border: 1px solid transparent; border-radius: 8px; transition: background .15s, border-color .15s; white-space: nowrap; }
+  .acoes select { width: auto; padding: 7px 10px; font-size: 13px; border-radius: 8px; color: #374151; }
+  .btn-soft-primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe !important; } .btn-soft-primary:hover { background: #dbeafe; }
+  .btn-soft-excel { background: #ecfdf5; color: #047857; border-color: #a7f3d0 !important; } .btn-soft-excel:hover { background: #d1fae5; }
+  .btn-soft-pdf { background: #fef2f2; color: #b91c1c; border-color: #fecaca !important; } .btn-soft-pdf:hover { background: #fee2e2; }
+  .btn-soft-neutro { background: #f9fafb; color: #374151; border-color: var(--border) !important; } .btn-soft-neutro:hover { background: #f3f4f6; }
+  @media (max-width: 800px) { .acoes-saida { margin-left: 0; } }
 </style>
 </head>
 <body>
@@ -196,16 +207,20 @@
       </div>
       <div><label>Disciplina</label><select id="f-disciplina"><option value="">Todas</option></select></div>
       <div><label>Professor</label><input id="f-professor" placeholder="Filtrar por nome" /></div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="carregarRelatorio()">Filtrar</button>
-        <button class="btn btn-secondary" onclick="limparFiltros()">Limpar</button>
-        <button class="btn btn-excel" onclick="exportarExcel()">⬇ Exportar Excel</button>
-        <button class="btn btn-pdf" onclick="abrirRelatorioEscrito()" title="Relatório com análise escrita dos resultados">📄 Relatório escrito (PDF)</button>
-        <select id="exp-modo" style="width:auto;" title="Define quais professores vão para a aba Professores do Excel">
+    </div>
+    <div class="acoes">
+      <div class="acoes-grupo">
+        <button class="btn btn-soft-primary" onclick="carregarRelatorio()">Filtrar</button>
+        <button class="btn btn-soft-neutro" onclick="limparFiltros()">Limpar</button>
+      </div>
+      <div class="acoes-grupo acoes-saida">
+        <select id="exp-modo" title="Define quais professores vão para a aba Professores do Excel">
           <option value="tudo">Excel: todos os professores</option>
           <option value="tela">Excel: só a lista exibida</option>
         </select>
-        <button class="btn btn-secondary" onclick="window.print()">Imprimir</button>
+        <button class="btn btn-soft-excel" onclick="exportarExcel()">⬇ Excel</button>
+        <button class="btn btn-soft-pdf" onclick="abrirRelatorioEscrito()" title="Relatório com análise escrita dos resultados">📄 Relatório escrito (PDF)</button>
+        <button class="btn btn-soft-neutro" onclick="window.print()">🖨 Imprimir</button>
       </div>
     </div>
   </div>
