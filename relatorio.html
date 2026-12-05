@@ -451,9 +451,18 @@ function renderAfastados(professores) {
     const regs = afastadosPorProfessor[p.id];
     const motivos = [...new Set(regs.map(r => r.motivo))].map(esc).join('<br>');
     const turmas = regs.map(r => `<div class="afast-turma">${esc(descTurma(r.oferta))} ${r.comProfessor ? `<span class="badge badge-ok">Atribuída a: ${esc(r.atribuidaA)}</span>` : '<span class="badge badge-falta">Sem professor</span>'}</div>`).join('');
-    return `<tr><td>${esc(p.full_name)}</td><td>${esc(p.disciplines?.name || '—')}</td><td>${motivos}</td><td class="center">${regs.length}</td><td>${turmas}</td></tr>`;
+    const semProf = semProfDe(p);
+    const situacao = semProf ? `<span class="badge badge-falta">${semProf} sem professor</span>` : '<span class="badge badge-ok">Todas atribuídas</span>';
+    return `<tr class="prof-row" onclick="toggleAfastado('${p.id}', this)"><td class="center"><span class="toggle">▶</span></td><td>${esc(p.full_name)}</td><td>${esc(p.disciplines?.name || '—')}</td><td>${motivos}</td><td class="center">${regs.length}</td><td>${situacao}</td></tr>
+      <tr class="detail-row" id="afast-detail-${p.id}"><td colspan="6"><div class="detail-inner"><h4>Turmas deixadas e situação atual</h4>${turmas}</div></td></tr>`;
   }).join('');
-  $('lista-afastados').innerHTML = `${resumo}<table id="tabela-afastados"><thead><tr><th>Professor</th><th>Disciplina</th><th>Motivo do afastamento</th><th class="center">Turmas deixadas</th><th>Turmas e situação atual</th></tr></thead><tbody>${linhas}</tbody></table>`;
+  $('lista-afastados').innerHTML = `${resumo}<table id="tabela-afastados"><thead><tr><th style="width:30px;"></th><th>Professor</th><th>Disciplina</th><th>Motivo do afastamento</th><th class="center">Turmas deixadas</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table>`;
+}
+
+function toggleAfastado(teacherId, row) {
+  const det = document.getElementById('afast-detail-' + teacherId);
+  const aberto = det.classList.toggle('show');
+  row.classList.toggle('expanded', aberto);
 }
 
 function renderAndamento(ofertasEstado) {
