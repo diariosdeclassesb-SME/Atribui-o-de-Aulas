@@ -409,14 +409,10 @@ function renderCartao(o, fase) {
     acao = `<button class="btn btn-warning btn-sm" onclick="deixar('${estado.assignment.id}')">Deixar esta turma</button>`;
   } else if (estado.status === 'Deixada') {
     const nome = teacherMap[estado.assignment.teacher_id]?.full_name || '—';
-    if (estado.afastamento) {
-      // Titular se afastou e ninguém assumiu: aparece como disponível para substituição
-      const motivo = estado.assignment.leave_reason;
-      badge = `<span class="badge badge-free">Disponível para substituição</span><div class="info-troca">Titular: ${esc(nome)}${motivo ? ` <span class="motivo">(${esc(motivo)})</span>` : ''}</div>`;
-    } else {
-      badge = `<span class="badge badge-left">Deixada: ${esc(nome)}</span>`;
-    }
-    classeEstado = estado.afastamento ? 'estado-livre' : 'estado-deixada';
+    // Turma deixada (com ou sem afastamento) e ninguém assumiu: disponível para substituição
+    const motivo = estado.afastamento ? estado.assignment.leave_reason : null;
+    badge = `<span class="badge badge-free">Disponível para substituição</span><div class="info-troca">Titular: ${esc(nome)}${motivo ? ` <span class="motivo">(${esc(motivo)})</span>` : ''}</div>`;
+    classeEstado = 'estado-livre';
     if (fase === 'Substituição' || fase === 'Carga Suplementar') {
       acao = `<button class="btn btn-success btn-sm" onclick="assumirSubstituto('${o.id}', '${estado.assignment.id}')">Assumir</button>`;
     } else {
