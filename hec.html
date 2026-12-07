@@ -593,9 +593,9 @@ async function imprimirHEC() {
 
   const cargoFuncao = dacaInfoProf?.prof_peb || '—';
   const pebTxt = String(dacaInfoProf?.prof_peb || '').toUpperCase();
-  // IMPORTANTE: "PEB III" contém "PEB II" como substring; por isso usamos \b e testamos PEB III primeiro.
-  const ehPEB3 = /PEB[\s\-]*(III|3)\b/.test(pebTxt);
-  const ehPEB2 = !ehPEB3 && /PEB[\s\-]*(II|2)\b/.test(pebTxt);
+  // PEB I e PEB II usam o mesmo texto; PEB III tem texto próprio.
+  // "PEB III" é testado como romano inteiro para não ser confundido com PEB I/II.
+  const ehPEB3 = /\bIII\b/.test(pebTxt) || /PEB[\s\-]*3\b/.test(pebTxt);
 
   // ===== Monta o HTML =====
   const rows = validos.map(h => `
@@ -612,25 +612,12 @@ async function imprimirHEC() {
     .map(h => `<p style="margin:2px 0;">• <strong>${esc(h.dia)} (${esc(h.inicio)}–${esc(h.fim)}):</strong> ${esc(h.obs)}</p>`)
     .join('');
 
-  // ===== Texto legal: PEB III, PEB II ou PEB I (padrão) =====
-  const tituloTermo = (ehPEB2 || ehPEB3)
-    ? 'TERMO DE CIÊNCIA – HORÁRIO DE ESTUDO COLETIVO (HEC)'
-    : 'TERMO DE CIÊNCIA DO HORÁRIO DE ESTUDO COLETIVO — H.E.C.';
+  // ===== Texto legal: PEB I / PEB II (mesmo texto) ou PEB III =====
+  const tituloTermo = ehPEB3
+    ? 'TERMO DE CIÊNCIA DO HORÁRIO DE ESTUDO COLETIVO — H.E.C.'
+    : 'TERMO DE CIÊNCIA – HORÁRIO DE ESTUDO COLETIVO (HEC)';
 
-  const blocoLegalPEB3 = `
-      <p><span class="considerando">Considerando</span> o disposto no artigo 36 da Lei Municipal nº 1.442/2010, que institui o Plano de Carreira e Remuneração do Quadro do Magistério Público do Município de Santa Branca, alterada pelas Leis nº 1.655/2017, nº 1.691/2018 e nº 1.764/2022;</p>
-      <p><span class="considerando">Considerando</span> os Decretos Municipais nº 745 e nº 746, de 2026, que regulamentam o Processo de Inscrição, Escolha e Atribuição de Classes e Aulas;</p>
-      <p><span class="considerando">Considerando</span> a Resolução SME nº 06, de 30 de novembro de 2026, que estabelece as normas e os procedimentos para a realização do Horário de Estudo Coletivo – HEC, na modalidade on-line, no âmbito da Rede Municipal de Ensino de Santa Branca;</p>
-      <p><span class="considerando">DECLARO</span>, para os devidos fins, estar ciente de que:</p>
-      <p>I – As eventuais alterações nos horários de HEC serão comunicadas previamente aos docentes, assegurando-se o cumprimento integral da carga horária prevista e respeitando-se a compatibilidade de horários nos casos de acúmulo legal de cargos;</p>
-      <p>II – A indicação do horário de preferência não garante o seu atendimento, ficando a confirmação condicionada à formação de um grupo de, no mínimo, 04 (quatro) professores, a fim de assegurar o caráter coletivo e o cumprimento da finalidade pedagógica do HEC.</p>
-      <p>Por meio deste Termo, declaro ter ciência das condições e orientações acima estabelecidas, comprometendo-me a observá-las e cumpri-las integralmente.</p>
-    `;
-
-  const blocoLegal = ehPEB3
-    ? blocoLegalPEB3
-    : ehPEB2
-    ? `
+  const blocoLegalPEB1e2 = `
       <p><span class="considerando">Considerando</span> o disposto no artigo 36 da Lei Municipal nº 1.442/2010, que institui o Plano de Carreira e Remuneração do Quadro do Magistério Público do Município de Santa Branca, alterada pelas Leis nº 1.655/2017, nº 1.691/2018 e nº 1.764/2022;</p>
       <p><span class="considerando">Considerando</span> os Decretos Municipais nº 745 e nº 746, de 2026, que regulamentam o Processo de Inscrição, Escolha e Atribuição de Classes e Aulas;</p>
       <p><span class="considerando">Considerando</span> a Resolução SME nº 06, de 30 de novembro de 2026, que estabelece as normas e os procedimentos para a realização do Horário de Estudo Coletivo – HEC, na modalidade on-line, no âmbito da Rede Municipal de Ensino de Santa Branca;</p>
@@ -639,8 +626,9 @@ async function imprimirHEC() {
       <p>II – As eventuais alterações nos horários de HEC serão comunicadas previamente aos docentes, assegurando-se o cumprimento integral da carga horária prevista e respeitando-se a compatibilidade de horários nos casos de acúmulo legal de cargos;</p>
       <p>III – A indicação do horário de preferência não garante o seu atendimento, ficando a confirmação condicionada à formação de um grupo de, no mínimo, 04 (quatro) professores, a fim de assegurar o caráter coletivo e o cumprimento da finalidade pedagógica do HEC.</p>
       <p>Por meio deste Termo, declaro ter ciência das condições e orientações acima estabelecidas, comprometendo-me a observá-las e cumpri-las integralmente.</p>
-    `
-    : `
+    `;
+
+  const blocoLegalPEB3 = `
       <p><span class="considerando">Considerando</span> o disposto no artigo 36 da Lei Municipal n.º 1.442/2010, que institui o Plano de Carreira e Remuneração do Quadro do Magistério Público do Município de Santa Branca, alterada pelas Leis n.º 1.655/2017, n.º 1.691/2018 e n.º 1.764/2022;</p>
       <p><span class="considerando">Considerando</span> os Decretos Municipais nº 745 e n.º 746, de 2026, que regulamentam o Processo de Inscrição, Escolha e Atribuição de Classes e Aulas;</p>
       <p><span class="considerando">Considerando</span> a Resolução SME n.º 06, de 30 de novembro de 2026, que estabelece as normas e os procedimentos para a realização do Horário de Estudo Coletivo - H.E.C., na modalidade on-line, no âmbito da Rede Municipal de Ensino de Santa Branca;</p>
@@ -649,6 +637,8 @@ async function imprimirHEC() {
       <p>II - A indicação do horário de preferência não garante o seu atendimento, ficando a confirmação condicionada à formação de um grupo de, no mínimo, 04 (quatro) professores, a fim de assegurar o caráter coletivo e o cumprimento da finalidade pedagógica do H.E.C.</p>
       <p>Por meio deste Termo, declaro ter ciência das condições e orientações acima estabelecidas, comprometendo-me a observá-las e cumpri-las integralmente.</p>
     `;
+
+  const blocoLegal = ehPEB3 ? blocoLegalPEB3 : blocoLegalPEB1e2;
 
   const html = `
     ${cabecalhoComprovante(tituloTermo)}
