@@ -43,6 +43,9 @@
   .totais-card .linha .valor.neg { color: var(--red); }
   .totais-card .linha .valor.neutro { color: var(--primary); }
   .totais-card .linha .valor.warn { color: var(--orange); }
+  .totais-card .divisor { border-top: 1px dashed var(--border); margin: 8px 0; }
+  .totais-card .sub-linha { display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; color: var(--muted); }
+  .totais-card .sub-linha b { color: #374151; }
 
   .graficos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
   @media (max-width: 800px) { .graficos-grid { grid-template-columns: 1fr; } }
@@ -253,6 +256,7 @@
       <p class="rel-periodo" id="rel-periodo" style="display:none"></p>
     </div>
 
+    <!-- CARD DE TURMAS AJUSTADO -->
     <div class="bloco-totais" id="tabela-totais">
       <div class="totais-card">
         <h3>Professores</h3>
@@ -262,10 +266,14 @@
         <div class="linha clicavel" onclick="aplicarSituacao('afastado', true)" title="Ver na lista de professores"><span class="label">Se afastaram</span><span class="valor warn" id="t-prof-afast">0</span></div>
       </div>
       <div class="totais-card">
-        <h3>Turmas <span style="font-weight:400;font-size:11px;text-transform:none;color:var(--muted);">(turma física)</span></h3>
-        <div class="linha"><span class="label">Disponíveis</span><span class="valor neutro" id="t-turmas-total">0</span></div>
+        <h3>Turmas</h3>
+        <div class="linha"><span class="label">Turmas físicas (disponíveis)</span><span class="valor neutro" id="t-turmas-total">0</span></div>
         <div class="linha"><span class="label">Com ao menos 1 atribuição</span><span class="valor pos" id="t-turmas-atrib">0</span></div>
-        <div class="linha clicavel" onclick="irParaSecao('sec-faltantes')" title="Ver turmas não atribuídas"><span class="label">Sem nenhuma atribuição</span><span class="valor neg" id="t-turmas-falta">0</span></div>
+        <div class="linha clicavel" onclick="irParaSecao('sec-faltantes')" title="Ver turmas com pendências"><span class="label">Sem nenhuma atribuição</span><span class="valor neg" id="t-turmas-falta">0</span></div>
+        <div class="divisor"></div>
+        <div class="sub-linha"><span>Ofertas (turma × disciplina)</span><b id="t-ofertas-total">0</b></div>
+        <div class="sub-linha"><span>Ofertas atribuídas</span><b id="t-ofertas-atrib" style="color:var(--green)">0</b></div>
+        <div class="sub-linha"><span>Ofertas pendentes</span><b id="t-ofertas-falta" style="color:var(--red)">0</b></div>
       </div>
       <div class="totais-card">
         <h3>Aulas</h3>
@@ -521,6 +529,9 @@ function carregarRelatorio() {
   const turmasTotal = resumoTurmas.total;
   const turmasAtrib = resumoTurmas.atribuidas;
   const turmasFalta = resumoTurmas.pendentes;
+  const ofertasTotal = ofertasEstado.length;
+  const ofertasAtrib = ofertasEstado.filter(o => o.estado.status === 'Atribuída').length;
+  const ofertasPend = ofertasTotal - ofertasAtrib;
 
   const ofertaIds = new Set(ofertasEstado.map(o => o.id));
   afastadosPorProfessor = calcularAfastamentos(professores, ofertaIds);
@@ -544,6 +555,7 @@ function carregarRelatorio() {
 
   $('t-prof-total').textContent = professores.length; $('t-prof-atrib').textContent = profsAtribuidos; $('t-prof-sem').textContent = profsSemAtribuir;
   $('t-turmas-total').textContent = turmasTotal; $('t-turmas-atrib').textContent = turmasAtrib; $('t-turmas-falta').textContent = turmasFalta;
+  $('t-ofertas-total').textContent = ofertasTotal; $('t-ofertas-atrib').textContent = ofertasAtrib; $('t-ofertas-falta').textContent = ofertasPend;
   $('t-aulas-total').textContent = aulasTotal; $('t-aulas-atrib').textContent = aulasAtrib; $('t-aulas-sobra').textContent = aulasSobra;
   $('t-escolas-total').textContent = escolasFiltradas.length; $('t-escolas-com').textContent = escolasComAtrib; $('t-escolas-falta').textContent = escolasComFalta;
 
@@ -656,12 +668,13 @@ function renderAndamento(ofertasEstado, resumoTurmas) {
   const porEscola = {};
   resumoTurmas.porTurma.forEach(t => {
     const o0 = t.ofertas[0]; const sid = o0?.classes?.school_id; if (!sid) return;
-    const e = porEscola[sid] || (porEscola[sid] = { total: 0, atrib: 0, aulasTotal: 0, aulasAtrib: 0 });
+    const e = porEscola[sid] || (porEscola[sid] = { total: 0, atrib: 0, aulasTotal: 0, aulasAtrib: 0, ofertasTotal: 0, ofertasAtrib: 0 });
     e.total++;
     if (t.temAtrib) e.atrib++;
     t.ofertas.forEach(o => {
       e.aulasTotal += o.lesson_count || 0;
-      if (o.estado.status === 'Atribuída') e.aulasAtrib += o.lesson_count || 0;
+      e.ofertasTotal++;
+      if (o.estado.status === 'Atribuída') { e.aulasAtrib += o.lesson_count || 0; e.ofertasAtrib++; }
     });
   });
   const linhasDados = Object.keys(porEscola).map(id => {
@@ -675,9 +688,9 @@ function renderAndamento(ofertasEstado, resumoTurmas) {
     const falta = e.total - e.atrib;
     const cls = falta === 0 ? 'ok' : (e.pct >= 50 ? 'medio' : 'baixo');
     const click = falta > 0 ? ` class="linha-click" onclick="irParaFaltantes('${e.id}')" title="Ver as turmas que faltam"` : '';
-    return `<tr${click}><td>${esc(e.nome)}</td><td><div style="display:flex;align-items:center;gap:10px;"><div class="progresso" style="flex:1;"><span class="p-${cls}" style="width:${e.pct}%"></span></div><b class="t-${cls}" style="min-width:42px;text-align:right;">${e.pct}%</b></div></td><td class="center">${e.atrib} / ${e.total}</td><td class="center">${e.aulasAtrib} / ${e.aulasTotal}</td><td class="center ${falta ? 't-baixo' : 't-ok'}"><b>${falta || '✓'}</b></td></tr>`;
+    return `<tr${click}><td>${esc(e.nome)}</td><td><div style="display:flex;align-items:center;gap:10px;"><div class="progresso" style="flex:1;"><span class="p-${cls}" style="width:${e.pct}%"></span></div><b class="t-${cls}" style="min-width:42px;text-align:right;">${e.pct}%</b></div></td><td class="center">${e.atrib} / ${e.total}</td><td class="center">${e.ofertasAtrib} / ${e.ofertasTotal}</td><td class="center">${e.aulasAtrib} / ${e.aulasTotal}</td><td class="center ${falta ? 't-baixo' : 't-ok'}"><b>${falta || '✓'}</b></td></tr>`;
   }).join('');
-  $('lista-andamento').innerHTML = `<table id="tabela-andamento"><thead><tr><th>Escola</th><th>Progresso (turmas c/ ao menos 1 atribuição)</th><th class="center">Turmas (físicas)</th><th class="center">Aulas</th><th class="center">Faltam</th></tr></thead><tbody>${linhas}</tbody></table>`;
+  $('lista-andamento').innerHTML = `<table id="tabela-andamento"><thead><tr><th>Escola</th><th>Progresso (turmas c/ ao menos 1 atribuição)</th><th class="center">Turmas (físicas)</th><th class="center">Ofertas</th><th class="center">Aulas</th><th class="center">Faltam</th></tr></thead><tbody>${linhas}</tbody></table>`;
 }
 
 function situacaoDoProf(p) {
@@ -972,8 +985,8 @@ function exportarExcel() {
     }
 
     if (dadosAndamento.length) {
-      const linhasAnd = [['Escola', 'Turmas atribuídas', 'Turmas total', '% atribuído', 'Aulas atribuídas', 'Aulas total']];
-      dadosAndamento.forEach(e => linhasAnd.push([e.nome, e.atrib, e.total, e.pct + '%', e.aulasAtrib, e.aulasTotal]));
+      const linhasAnd = [['Escola', 'Turmas atribuídas', 'Turmas total', '% atribuído', 'Ofertas atribuídas', 'Ofertas total', 'Aulas atribuídas', 'Aulas total']];
+      dadosAndamento.forEach(e => linhasAnd.push([e.nome, e.atrib, e.total, e.pct + '%', e.ofertasAtrib, e.ofertasTotal, e.aulasAtrib, e.aulasTotal]));
       XLSX.utils.book_append_sheet(wb, planilha(linhasAnd), 'Andamento');
     }
 
@@ -1076,6 +1089,7 @@ function montarBlocosRelatorio(obs) {
   tb(['Indicador', 'Total', 'Atribuído', 'Pendente', '% atribuído'], [
     ['Professores', fmtN(nProf), fmtN(profAtrib), fmtN(semAtrib.length), fmtPct(profAtrib, nProf)],
     ['Turmas (físicas)', fmtN(resumoTurmas.total), fmtN(resumoTurmas.atribuidas), fmtN(resumoTurmas.pendentes), fmtPct(resumoTurmas.atribuidas, resumoTurmas.total)],
+    ['Ofertas (turma x disciplina)', fmtN(ofertasEstado.length), fmtN(atrib.length), fmtN(pend.length), fmtPct(atrib.length, ofertasEstado.length)],
     ['Aulas', fmtN(aulasTotal), fmtN(aulasAtrib), fmtN(aulasPend), fmtPct(aulasAtrib, aulasTotal)],
   ], [1, 2, 3, 4]);
   const g = relEscrito.graficos;
@@ -1097,8 +1111,8 @@ function montarBlocosRelatorio(obs) {
       txt += `O menor índice de atribuição é o da escola ${dadosAndamento[0].nome}, com ${dadosAndamento[0].pct}% das turmas com pelo menos uma disciplina atribuída.`;
     }
     p(txt.trim());
-    tb(['Escola', 'Turmas (c/ ao menos 1 atribuição / total)', '% atribuído', 'Aulas (atrib./total)', 'Turmas pendentes'],
-      dadosAndamento.map(e => [e.nome, `${e.atrib} / ${e.total}`, e.pct + '%', `${e.aulasAtrib} / ${e.aulasTotal}`, String(e.total - e.atrib)]), [1, 2, 3, 4]);
+    tb(['Escola', 'Turmas (c/ ≥1 atribuição / total)', '% turmas', 'Ofertas (atrib./total)', 'Aulas (atrib./total)', 'Turmas pendentes'],
+      dadosAndamento.map(e => [e.nome, `${e.atrib} / ${e.total}`, e.pct + '%', `${e.ofertasAtrib} / ${e.ofertasTotal}`, `${e.aulasAtrib} / ${e.aulasTotal}`, String(e.total - e.atrib)]), [1, 2, 3, 4, 5]);
   }
 
   const porDisc = {};
@@ -1538,7 +1552,6 @@ function baixarPdfRelatorio() {
     };
 
     const escreverImgs = (imgs) => {
-      // 2 por linha, mantendo proporção
       const cols = 2;
       const gap = 4;
       const larg = (usable - gap) / cols;
@@ -1551,7 +1564,6 @@ function baixarPdfRelatorio() {
         try {
           const img = new Image();
           img.src = src;
-          // jspdf pode precisar do tamanho real; usamos largura fixa e altura proporcional
           const prop = img.naturalHeight / img.naturalWidth || 0.6;
           const h = Math.min(altMax, larg * prop);
           doc.addImage(src, 'PNG', ml + col * (larg + gap), linhaY, larg, h, undefined, 'FAST');
