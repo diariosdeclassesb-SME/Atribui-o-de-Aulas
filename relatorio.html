@@ -12,7 +12,7 @@
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 <style>
-  :root { --primary: #2563eb; --primary-dark: #1e40af; --bg: #f3f4f6; --card: #fff; --border: #e5e7eb; --text: #111827; --muted: #6b7280; --green: #059669; --red: #dc2626; --orange: #d97706; }
+  :root { --primary: #2563eb; --primary-dark: #1e40af; --bg: #f3f4f6; --card: #fff; --border: #e5e7eb; --text: #111827; --muted: #6b7280; --green: #059669; --red: #dc2626; --orange: #d97706; --purple: #7c3aed; }
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
   header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
@@ -65,16 +65,16 @@
   .detail-inner h4 { margin: 8px 0; font-size: 12px; color: var(--muted); text-transform: uppercase; }
   .detail-inner table { font-size: 13px; background: white; border-radius: 6px; overflow: hidden; }
 
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
   .badge-ok { background: #d1fae5; color: #065f46; }
   .badge-falta { background: #fee2e2; color: #991b1b; }
   .badge-titular { background: #dbeafe; color: #1e40af; }
   .badge-carga { background: #fef3c7; color: #92400e; }
   .badge-subst { background: #ede9fe; color: #5b21b6; }
+  .badge-subst-pend { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
 
   .secao-titulo { font-size: 15px; font-weight: 700; margin: 24px 0 12px; color: #111; }
 
-  /* ===== Blocos colapsáveis (Escola Sede / Faltantes / Professores / Afastados) ===== */
   .faltantes-escola, .escola-sede-bloco, .bloco-colapsavel { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .faltantes-escola-header, .escola-sede-header, .bloco-colapsavel-header { padding: 10px 14px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
   .faltantes-escola-header { background: #fef2f2; }
@@ -84,6 +84,8 @@
   .escola-sede-header .qtd { font-weight: 500; font-size: 12px; color: #1e40af; }
   .bloco-colapsavel-header .qtd { font-weight: 500; font-size: 12px; color: #5b21b6; }
   .faltantes-escola-body table, .escola-sede-body table, .bloco-colapsavel-body table { font-size: 13px; }
+  .faltantes-escola-body tr.turma-linha td { border-top: 2px solid var(--border); }
+  .faltantes-escola-body tr.turma-linha:first-child td { border-top: none; }
 
   @media print {
     @page { size: A4 landscape; margin: 10mm; }
@@ -101,7 +103,6 @@
     .progresso, .progresso > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     tr.linha-click { cursor: default; }
   }
-  /* ===== Melhorias de visualização ===== */
   .secao-titulo { scroll-margin-top: calc(var(--header-h, 50px) + 12px); }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
   .chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: #374151; font-weight: 500; }
@@ -146,7 +147,6 @@
   .ts-dropdown { font-size: 14px; }
   .ts-dropdown .option { padding: 8px 12px; }
 
-  /* ===== Relatório escrito (PDF) ===== */
   .btn-pdf { background: #b91c1c; color: white; } .btn-pdf:hover { background: #991b1b; }
   .modal-rel { position: fixed; inset: 0; background: rgba(17,24,39,.55); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; }
   .modal-rel.show { display: flex; }
@@ -169,7 +169,6 @@
   #rel-preview .rp-imgs { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
   #rel-preview .rp-imgs img { flex: 1; min-width: 0; max-width: 100%; max-height: 240px; object-fit: contain; }
   #rel-preview .center { text-align: center; }
-  /* ===== Barra de ações (botões em linha, visual suave) ===== */
   .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
   .acoes-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .acoes-saida { margin-left: auto; }
@@ -263,10 +262,10 @@
         <div class="linha clicavel" onclick="aplicarSituacao('afastado', true)" title="Ver na lista de professores"><span class="label">Se afastaram</span><span class="valor warn" id="t-prof-afast">0</span></div>
       </div>
       <div class="totais-card">
-        <h3>Turmas</h3>
+        <h3>Turmas <span style="font-weight:400;font-size:11px;text-transform:none;color:var(--muted);">(turma física)</span></h3>
         <div class="linha"><span class="label">Disponíveis</span><span class="valor neutro" id="t-turmas-total">0</span></div>
-        <div class="linha"><span class="label">Atribuídas</span><span class="valor pos" id="t-turmas-atrib">0</span></div>
-        <div class="linha clicavel" onclick="irParaSecao('sec-faltantes')" title="Ver turmas não atribuídas"><span class="label">Não atribuídas</span><span class="valor neg" id="t-turmas-falta">0</span></div>
+        <div class="linha"><span class="label">Com ao menos 1 atribuição</span><span class="valor pos" id="t-turmas-atrib">0</span></div>
+        <div class="linha clicavel" onclick="irParaSecao('sec-faltantes')" title="Ver turmas não atribuídas"><span class="label">Sem nenhuma atribuição</span><span class="valor neg" id="t-turmas-falta">0</span></div>
       </div>
       <div class="totais-card">
         <h3>Aulas</h3>
@@ -340,7 +339,7 @@
     <div class="toolbar no-print"><button class="btn-mini" onclick="expandirTodos('lista-escola-sede', true)">Expandir tudo</button><button class="btn-mini" onclick="expandirTodos('lista-escola-sede', false)">Recolher tudo</button></div>
     <div id="lista-escola-sede"><div class="empty">Carregando...</div></div>
 
-    <div class="secao-titulo" id="sec-faltantes">Turmas não atribuídas</div>
+    <div class="secao-titulo" id="sec-faltantes">Turmas com pendências</div>
     <div class="toolbar no-print"><button class="btn-mini" onclick="expandirTodos('lista-faltantes', true)">Expandir tudo</button><button class="btn-mini" onclick="expandirTodos('lista-faltantes', false)">Recolher tudo</button></div>
     <div id="lista-faltantes"><div class="empty">Carregando...</div></div>
   </div>
@@ -457,12 +456,41 @@ async function carregarDados() {
   new TomSelect('#f-disciplina', { create: false, sortField: 'text' });
 }
 
+/* ===================== Estado de uma oferta (inclui pendência de substituição) =====================
+   - 'Atribuída'               → há um professor ativo agora.
+   - 'Disponível para Subst.'  → houve professor ativo, ele saiu (deixou para afastamento/foi substituído) e ninguém assumiu.
+   - 'Disponível'              → nunca teve professor (ou a atribuição nunca foi feita).
+*/
 function estadoOferta(classDisciplineId) {
   const daOferta = asgVisao.filter(a => a.class_discipline_id === classDisciplineId);
   if (daOferta.length === 0) return { status: 'Disponível' };
   const ativo = daOferta.find(a => a.status === 'Ativo');
   if (ativo) return { status: 'Atribuída', assignment: ativo };
-  return { status: 'Não atribuída' };
+  // Sem ativo: verifica se já teve professor (foi deixada/afastada) para distinguir "substituição"
+  const deixou = daOferta.some(a => a.status === 'Deixou para Afastamento' || a.status === 'Substituído');
+  if (deixou) {
+    const antigo = daOferta.slice().sort((a, b) => tsA(b) - tsA(a))[0];
+    return { status: 'Disponível para Substituição', assignment: antigo };
+  }
+  return { status: 'Disponível' };
+}
+
+/* ===================== Contagem de turmas físicas =====================
+   Agrupa as ofertas por classes.id. Uma turma é "atribuída" se ao menos uma oferta dela
+   estiver com professor ativo. */
+function resumoTurmasFisicas(ofertasEstado) {
+  const porTurma = new Map();
+  ofertasEstado.forEach(o => {
+    const cid = o.class_id || o.classes?.id;
+    if (!cid) return;
+    if (!porTurma.has(cid)) porTurma.set(cid, { id: cid, ofertas: [], temAtrib: false });
+    const t = porTurma.get(cid);
+    t.ofertas.push(o);
+    if (o.estado.status === 'Atribuída') t.temAtrib = true;
+  });
+  const total = porTurma.size;
+  const atribuidas = [...porTurma.values()].filter(t => t.temAtrib).length;
+  return { total, atribuidas, pendentes: total - atribuidas, porTurma };
 }
 
 function carregarRelatorio() {
@@ -493,13 +521,17 @@ function carregarRelatorio() {
   if (profFiltro) professores = professores.filter(p => (p.full_name || '').toLowerCase().includes(profFiltro));
 
   const ofertasEstado = ofertas.map(o => ({ ...o, estado: estadoOferta(o.id) }));
-  const turmasTotal = ofertasEstado.length;
-  const turmasAtrib = ofertasEstado.filter(o => o.estado.status === 'Atribuída').length;
-  const turmasFalta = turmasTotal - turmasAtrib;
 
+  // ===== Totais de AULAS (por oferta, como sempre foi) =====
   const aulasTotal = ofertasEstado.reduce((s, o) => s + (o.lesson_count || 0), 0);
   const aulasAtrib = ofertasEstado.filter(o => o.estado.status === 'Atribuída').reduce((s, o) => s + (o.lesson_count || 0), 0);
   const aulasSobra = aulasTotal - aulasAtrib;
+
+  // ===== Totais de TURMAS FÍSICAS (agrupadas por classes.id) =====
+  const resumoTurmas = resumoTurmasFisicas(ofertasEstado);
+  const turmasTotal = resumoTurmas.total;
+  const turmasAtrib = resumoTurmas.atribuidas;
+  const turmasFalta = resumoTurmas.pendentes;
 
   const ofertaIds = new Set(ofertasEstado.map(o => o.id));
   afastadosPorProfessor = calcularAfastamentos(professores, ofertaIds);
@@ -510,18 +542,28 @@ function carregarRelatorio() {
   const profsSemAtribuir = professores.length - profsAtribuidos;
 
   const escolasFiltradas = escolaId ? cache.escolas.filter(e => e.id === escolaId) : cache.escolas;
-  const escolasComAtrib = new Set(ofertasEstado.filter(o => o.estado.status === 'Atribuída').map(o => o.classes?.school_id)).size;
-  const escolasComFalta = new Set(ofertasEstado.filter(o => o.estado.status !== 'Atribuída').map(o => o.classes?.school_id)).size;
+  // Escola "com turmas atribuídas" / "com turmas faltando" agora olha por turma física
+  const escolasPorTurma = {};
+  resumoTurmas.porTurma.forEach(t => {
+    const sid = t.ofertas[0]?.classes?.school_id;
+    if (!sid) return;
+    if (!escolasPorTurma[sid]) escolasPorTurma[sid] = { temAtrib: false, temPend: false };
+    if (t.temAtrib) escolasPorTurma[sid].temAtrib = true;
+    // Turma pendente = tem ao menos uma oferta sem professor (Disponível ou Substituição)
+    if (t.ofertas.some(o => o.estado.status !== 'Atribuída')) escolasPorTurma[sid].temPend = true;
+  });
+  const escolasComAtrib = Object.values(escolasPorTurma).filter(e => e.temAtrib).length;
+  const escolasComFalta = Object.values(escolasPorTurma).filter(e => e.temPend).length;
 
   $('t-prof-total').textContent = professores.length; $('t-prof-atrib').textContent = profsAtribuidos; $('t-prof-sem').textContent = profsSemAtribuir;
   $('t-turmas-total').textContent = turmasTotal; $('t-turmas-atrib').textContent = turmasAtrib; $('t-turmas-falta').textContent = turmasFalta;
   $('t-aulas-total').textContent = aulasTotal; $('t-aulas-atrib').textContent = aulasAtrib; $('t-aulas-sobra').textContent = aulasSobra;
   $('t-escolas-total').textContent = escolasFiltradas.length; $('t-escolas-com').textContent = escolasComAtrib; $('t-escolas-falta').textContent = escolasComFalta;
 
-  ctxRel = { professores, ofertasEstado };
+  ctxRel = { professores, ofertasEstado, resumoTurmas };
   $('t-prof-afast').textContent = Object.keys(afastadosPorProfessor).length;
   renderAfastados(professores);
-  renderAndamento(ofertasEstado);
+  renderAndamento(ofertasEstado, resumoTurmas);
   renderTabelaProfessores(professores, ofertasEstado);
   renderEscolaSede(professores);
   renderTurmasFaltantes(ofertasEstado);
@@ -554,7 +596,7 @@ function calcularPorProfessor(professores, ofertasEstado) {
 let afastadosPorProfessor = {};
 let situacaoFiltro = 'todos';
 let ordemProf = { col: 'nome', dir: 1 };
-let ctxRel = { professores: [], ofertasEstado: [] };
+let ctxRel = { professores: [], ofertasEstado: [], resumoTurmas: { total: 0, atribuidas: 0, pendentes: 0, porTurma: new Map() } };
 let dadosSede = [], dadosFaltantes = [], dadosAndamento = [];
 const ROTULOS_SIT = { todos: 'Todos', atribuiu: 'Atribuíram', sem: 'Sem atribuição', afastado: 'Afastados' };
 
@@ -623,16 +665,21 @@ function toggleAfastado(teacherId, row) {
   row.classList.toggle('expanded', aberto);
 }
 
-function renderAndamento(ofertasEstado) {
-  const por = {};
-  ofertasEstado.forEach(o => {
-    const sid = o.classes?.school_id; if (!sid) return;
-    const e = por[sid] || (por[sid] = { total: 0, atrib: 0, aulasTotal: 0, aulasAtrib: 0 });
-    e.total++; e.aulasTotal += o.lesson_count || 0;
-    if (o.estado.status === 'Atribuída') { e.atrib++; e.aulasAtrib += o.lesson_count || 0; }
+/* Andamento por escola agora conta TURMAS FÍSICAS (uma por classes.id) */
+function renderAndamento(ofertasEstado, resumoTurmas) {
+  const porEscola = {};
+  resumoTurmas.porTurma.forEach(t => {
+    const o0 = t.ofertas[0]; const sid = o0?.classes?.school_id; if (!sid) return;
+    const e = porEscola[sid] || (porEscola[sid] = { total: 0, atrib: 0, aulasTotal: 0, aulasAtrib: 0 });
+    e.total++;
+    if (t.temAtrib) e.atrib++;
+    t.ofertas.forEach(o => {
+      e.aulasTotal += o.lesson_count || 0;
+      if (o.estado.status === 'Atribuída') e.aulasAtrib += o.lesson_count || 0;
+    });
   });
-  const linhasDados = Object.keys(por).map(id => {
-    const e = por[id]; const escola = cache.escolas.find(x => x.id === id);
+  const linhasDados = Object.keys(porEscola).map(id => {
+    const e = porEscola[id]; const escola = cache.escolas.find(x => x.id === id);
     const pct = e.total ? Math.floor(e.atrib * 100 / e.total) : 0;
     return { id, nome: nomeCurto(escola?.name, escola?.short_name) || '—', ...e, pct };
   }).sort((a, b) => a.pct - b.pct || a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -644,7 +691,7 @@ function renderAndamento(ofertasEstado) {
     const click = falta > 0 ? ` class="linha-click" onclick="irParaFaltantes('${e.id}')" title="Ver as turmas que faltam"` : '';
     return `<tr${click}><td>${esc(e.nome)}</td><td><div style="display:flex;align-items:center;gap:10px;"><div class="progresso" style="flex:1;"><span class="p-${cls}" style="width:${e.pct}%"></span></div><b class="t-${cls}" style="min-width:42px;text-align:right;">${e.pct}%</b></div></td><td class="center">${e.atrib} / ${e.total}</td><td class="center">${e.aulasAtrib} / ${e.aulasTotal}</td><td class="center ${falta ? 't-baixo' : 't-ok'}"><b>${falta || '✓'}</b></td></tr>`;
   }).join('');
-  $('lista-andamento').innerHTML = `<table id="tabela-andamento"><thead><tr><th>Escola</th><th>Progresso (turmas atribuídas)</th><th class="center">Turmas</th><th class="center">Aulas</th><th class="center">Faltam</th></tr></thead><tbody>${linhas}</tbody></table>`;
+  $('lista-andamento').innerHTML = `<table id="tabela-andamento"><thead><tr><th>Escola</th><th>Progresso (turmas c/ ao menos 1 atribuição)</th><th class="center">Turmas (físicas)</th><th class="center">Aulas</th><th class="center">Faltam</th></tr></thead><tbody>${linhas}</tbody></table>`;
 }
 
 function situacaoDoProf(p) {
@@ -700,7 +747,6 @@ function atualizarChips() {
 function aplicarSituacao(sit, rolar) {
   situacaoFiltro = sit;
   desenharTabelaProfessores();
-  // Abre o bloco automaticamente para que o usuário veja o resultado do clique
   const bloco = $('lista-professores');
   if (bloco && !bloco.classList.contains('aberto')) bloco.classList.add('aberto');
   if (rolar) irParaSecao('sec-professores');
@@ -714,7 +760,6 @@ function irParaFaltantes(escolaId) {
 }
 function toggleBloco(header) { header.parentElement.classList.toggle('aberto'); }
 function expandirTodos(containerId, abrir) {
-  // Aceita tanto um container com vários blocos filhos quanto o próprio bloco
   const alvo = document.getElementById(containerId);
   if (!alvo) return;
   if (alvo.classList.contains('escola-sede-bloco') || alvo.classList.contains('faltantes-escola') || alvo.classList.contains('bloco-colapsavel')) {
@@ -803,26 +848,101 @@ function renderEscolaSede(professores) {
   $('lista-escola-sede').innerHTML = html;
 }
 
+/* ===================== TURMAS COM PENDÊNCIAS (por turma física) =====================
+   Cada linha da tabela é um par (turma, disciplina) — ou seja, uma oferta.
+   Só aparecem turmas que tenham ao menos uma oferta NÃO atribuída.
+   Colunas:
+     - Turma, Período, Disciplina, Aulas
+     - Situação: 'Atribuída' | 'Disponível' | 'Disponível para Atribuir em Substituição'
+     - Professor (nome, quando atribuída; '-' caso contrário)
+*/
 function renderTurmasFaltantes(ofertasEstado) {
   dadosFaltantes = [];
-  const faltantes = ofertasEstado.filter(o => o.estado.status !== 'Atribuída');
-  if (faltantes.length === 0) { $('lista-faltantes').innerHTML = '<div class="empty">Todas as turmas filtradas estão atribuídas. 🎉</div>'; return; }
-  const grupos = {};
-  faltantes.forEach(o => { const escolaId = o.classes?.school_id; if (!escolaId) return; if (!grupos[escolaId]) grupos[escolaId] = []; grupos[escolaId].push(o); });
-  const ids = Object.keys(grupos).sort((a, b) => {
+  const porTurma = new Map();
+  ofertasEstado.forEach(o => {
+    const cid = o.class_id || o.classes?.id;
+    if (!cid) return;
+    if (!porTurma.has(cid)) porTurma.set(cid, { turma: o.classes, ofertas: [] });
+    porTurma.get(cid).ofertas.push(o);
+  });
+  // Só exibe turmas com pelo menos uma oferta pendente
+  const turmasComPend = [...porTurma.values()].filter(t => t.ofertas.some(o => o.estado.status !== 'Atribuída'));
+  if (turmasComPend.length === 0) { $('lista-faltantes').innerHTML = '<div class="empty">Todas as turmas filtradas estão totalmente atribuídas. 🎉</div>'; return; }
+
+  // Agrupa por escola
+  const porEscola = {};
+  turmasComPend.forEach(t => {
+    const sid = t.turma?.school_id || t.ofertas[0]?.classes?.school_id;
+    if (!sid) return;
+    if (!porEscola[sid]) porEscola[sid] = [];
+    porEscola[sid].push(t);
+  });
+  const ids = Object.keys(porEscola).sort((a, b) => {
     const ea = cache.escolas.find(e => e.id === a); const eb = cache.escolas.find(e => e.id === b);
     return (nomeCurto(ea?.name, ea?.short_name) || '').localeCompare(nomeCurto(eb?.name, eb?.short_name) || '');
   });
+
   const html = ids.map(escolaId => {
     const escola = cache.escolas.find(e => e.id === escolaId);
-    const lista = grupos[escolaId].slice().sort((a, b) => {
-      const pa = ordemPeriodo(a.classes?.period); const pb = ordemPeriodo(b.classes?.period);
-      if (pa !== pb) return pa - pb; return (a.classes?.name || '').localeCompare(b.classes?.name || '');
+    const turmas = porEscola[escolaId].slice().sort((a, b) => {
+      const pa = ordemPeriodo(a.turma?.period); const pb = ordemPeriodo(b.turma?.period);
+      if (pa !== pb) return pa - pb; return (a.turma?.name || '').localeCompare(b.turma?.name || '');
     });
-    const aulasFalta = lista.reduce((s, o) => s + (o.lesson_count || 0), 0);
-    dadosFaltantes.push({ escolaNome: `${nomeCurto(escola?.name, escola?.short_name)} — ${escola?.name || ''}`, lista });
-    const linhas = lista.map(o => `<tr><td>${esc(o.classes?.name || '—')}</td><td>${esc(o.classes?.period || '—')}</td><td>${esc(o.disciplines?.name || '—')}</td><td class="center">${o.lesson_count}</td></tr>`).join('');
-    return `<div class="faltantes-escola" id="falt-${escolaId}"><div class="faltantes-escola-header" onclick="toggleBloco(this)"><span><span class="seta-bloco">▶</span>${esc(nomeCurto(escola?.name, escola?.short_name))} — ${esc(escola?.name || '')}</span><span class="qtd">${lista.length} turma${lista.length > 1 ? 's' : ''} · ${aulasFalta} aulas</span></div><div class="faltantes-escola-body"><table><thead><tr><th>Turma</th><th>Período</th><th>Disciplina</th><th class="center">Aulas</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+    // Totais por escola
+    let aulasFalta = 0;
+    const turmasDistintas = turmas.length;
+    const ofertasPend = turmas.reduce((s, t) => s + t.ofertas.filter(o => o.estado.status !== 'Atribuída').length, 0);
+    const ofertasSubst = turmas.reduce((s, t) => s + t.ofertas.filter(o => o.estado.status === 'Disponível para Substituição').length, 0);
+    turmas.forEach(t => t.ofertas.forEach(o => { if (o.estado.status !== 'Atribuída') aulasFalta += o.lesson_count || 0; }));
+
+    dadosFaltantes.push({
+      escolaNome: `${nomeCurto(escola?.name, escola?.short_name)} — ${escola?.name || ''}`,
+      turmas,
+    });
+
+    // Linhas: agrupadas por turma, com todas as ofertas (atribuídas e pendentes) para dar contexto
+    const linhas = turmas.map(t => {
+      const ofertasOrd = t.ofertas.slice().sort((a, b) => (a.disciplines?.name || '').localeCompare(b.disciplines?.name || '', 'pt-BR'));
+      return ofertasOrd.map((o, idx) => {
+        const st = o.estado.status;
+        let badge = '';
+        let profNome = '—';
+        if (st === 'Atribuída') {
+          badge = '<span class="badge badge-ok">Atribuída</span>';
+          const prof = cache.professores.find(p => p.id === o.estado.assignment.teacher_id);
+          profNome = prof?.full_name || '(não identificado)';
+        } else if (st === 'Disponível para Substituição') {
+          badge = '<span class="badge badge-subst-pend">Disponível para Atribuir em Substituição</span>';
+        } else {
+          badge = '<span class="badge badge-falta">Disponível</span>';
+        }
+        // Primeira linha da turma carrega o nome da turma e o período (rowspan visual via borda superior)
+        const mostraTurma = idx === 0;
+        return `<tr class="${mostraTurma ? 'turma-linha' : ''}">
+          <td>${mostraTurma ? esc(t.turma?.name || '—') : ''}</td>
+          <td>${mostraTurma ? esc(t.turma?.period || '—') : ''}</td>
+          <td>${esc(o.disciplines?.name || '—')}</td>
+          <td class="center">${o.lesson_count}</td>
+          <td>${badge}</td>
+          <td>${profNome === '—' ? '—' : esc(profNome)}</td>
+        </tr>`;
+      }).join('');
+    }).join('');
+
+    return `<div class="faltantes-escola" id="falt-${escolaId}">
+      <div class="faltantes-escola-header" onclick="toggleBloco(this)">
+        <span><span class="seta-bloco">▶</span>${esc(nomeCurto(escola?.name, escola?.short_name))} — ${esc(escola?.name || '')}</span>
+        <span class="qtd">${turmasDistintas} turma${turmasDistintas > 1 ? 's' : ''} · ${ofertasPend} oferta${ofertasPend > 1 ? 's' : ''} pendente${ofertasPend > 1 ? 's' : ''}${ofertasSubst ? ` · ${ofertasSubst} p/ substituição` : ''} · ${aulasFalta} aulas</span>
+      </div>
+      <div class="faltantes-escola-body">
+        <table>
+          <thead><tr>
+            <th>Turma</th><th>Período</th><th>Disciplina</th><th class="center">Aulas</th><th>Situação</th><th>Professor</th>
+          </tr></thead>
+          <tbody>${linhas}</tbody>
+        </table>
+      </div>
+    </div>`;
   }).join('');
   $('lista-faltantes').innerHTML = html;
 }
@@ -831,7 +951,7 @@ function renderGraficos(dados) {
   const { turmasAtrib, turmasFalta, profsAtribuidos, profsSemAtribuir, professores, ofertasEstado } = dados;
   Object.values(charts).forEach(c => c.destroy());
 
-  charts.turmas = new Chart($('chart-turmas'), { type: 'doughnut', data: { labels: ['Atribuídas', 'Não atribuídas'], datasets: [{ data: [turmasAtrib, turmasFalta], backgroundColor: ['#10b981', '#ef4444'], borderWidth: 2, borderColor: '#fff' }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } } });
+  charts.turmas = new Chart($('chart-turmas'), { type: 'doughnut', data: { labels: ['Turmas com atribuição', 'Turmas sem atribuição'], datasets: [{ data: [turmasAtrib, turmasFalta], backgroundColor: ['#10b981', '#ef4444'], borderWidth: 2, borderColor: '#fff' }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } } });
   charts.professores = new Chart($('chart-professores'), { type: 'doughnut', data: { labels: ['Atribuíram', 'Não atribuíram'], datasets: [{ data: [profsAtribuidos, profsSemAtribuir], backgroundColor: ['#3b82f6', '#f59e0b'], borderWidth: 2, borderColor: '#fff' }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } } });
 
   const ranking = professores.map(p => { const info = turmasPorProfessor[p.id]; return { nome: p.full_name, aulas: info ? info.aulas : 0 }; }).filter(r => r.aulas > 0).sort((a, b) => b.aulas - a.aulas).slice(0, 10);
@@ -895,9 +1015,18 @@ function exportarExcel() {
     }
 
     if (dadosFaltantes.length) {
-      const linhasFalta = [['Escola', 'Turma', 'Período', 'Disciplina', 'Aulas']];
-      dadosFaltantes.forEach(g => g.lista.forEach(o => linhasFalta.push([g.escolaNome, o.classes?.name || '', o.classes?.period || '', o.disciplines?.name || '', o.lesson_count])));
-      XLSX.utils.book_append_sheet(wb, planilha(linhasFalta), 'Faltantes');
+      const linhasFalta = [['Escola', 'Turma', 'Período', 'Disciplina', 'Aulas', 'Situação', 'Professor']];
+      dadosFaltantes.forEach(g => g.turmas.forEach(t => {
+        t.ofertas.forEach(o => {
+          const st = o.estado.status;
+          let situacao = 'Disponível';
+          let profNome = '';
+          if (st === 'Atribuída') { situacao = 'Atribuída'; const pf = cache.professores.find(p => p.id === o.estado.assignment.teacher_id); profNome = pf?.full_name || ''; }
+          else if (st === 'Disponível para Substituição') { situacao = 'Disponível para Atribuir em Substituição'; }
+          linhasFalta.push([g.escolaNome, t.turma?.name || '', t.turma?.period || '', o.disciplines?.name || '', o.lesson_count, situacao, profNome]);
+        });
+      }));
+      XLSX.utils.book_append_sheet(wb, planilha(linhasFalta), 'Pendências');
     }
 
     const pv = periodoVisao();
@@ -950,16 +1079,18 @@ function montarBlocosRelatorio(obs) {
   const tb = (head, rows, center = []) => B.push({ t: 'table', head, rows, center });
   const soma = (l) => l.reduce((s, o) => s + (o.lesson_count || 0), 0);
 
-  const { professores, ofertasEstado } = ctxRel;
+  const { professores, ofertasEstado, resumoTurmas } = ctxRel;
   const atrib = ofertasEstado.filter(o => o.estado.status === 'Atribuída');
   const pend = ofertasEstado.filter(o => o.estado.status !== 'Atribuída');
+  const pendSubst = pend.filter(o => o.estado.status === 'Disponível para Substituição');
   const aulasTotal = soma(ofertasEstado), aulasAtrib = soma(atrib), aulasPend = soma(pend);
   const sits = professores.map(pr => ({ pr, s: situacaoDoProf(pr) }));
   const nProf = professores.length;
   const profAtrib = sits.filter(x => x.s.atrib).length;
   const semAtrib = sits.filter(x => !x.s.atrib).map(x => x.pr);
   const afastados = professores.filter(pr => afastadosPorProfessor[pr.id]);
-  const pctTurmas = ofertasEstado.length ? atrib.length * 100 / ofertasEstado.length : 0;
+  // Percentual de turmas físicas com pelo menos 1 atribuição
+  const pctTurmas = resumoTurmas.total ? resumoTurmas.atribuidas * 100 / resumoTurmas.total : 0;
   const escolasPend = dadosAndamento.filter(e => e.total - e.atrib > 0);
 
   h('Visão geral do processo');
@@ -970,14 +1101,14 @@ function montarBlocosRelatorio(obs) {
     const datasAtrib = (relEscrito.datas || '').trim();
     const quando = relEscrito.ini ? `realizado ${periodoNova().frase}` : (datasAtrib ? `realizado em ${datasAtrib}` : '');
     const abertura = quando ? `O processo de atribuição de aulas, ${quando}, encontra-se ${faseProcesso(pctTurmas)}.` : `De acordo com os registros do sistema, o processo de atribuição de aulas encontra-se ${faseProcesso(pctTurmas)}.`;
-    p(`${abertura} Das ${fmtN(ofertasEstado.length)} turmas ofertadas, ${fmtN(atrib.length)} (${fmtPct(atrib.length, ofertasEstado.length)}) já possuem professor, o que corresponde a ${fmtN(aulasAtrib)} das ${fmtN(aulasTotal)} aulas disponíveis (${fmtPct(aulasAtrib, aulasTotal)}). ` +
-      (pend.length ? `Permanecem ${fmtN(pend.length)} ${plural(pend.length, 'turma sem professor', 'turmas sem professor')}, somando ${fmtN(aulasPend)} ${plural(aulasPend, 'aula', 'aulas')}.` : 'Todas as turmas ofertadas foram atribuídas.'));
+    p(`${abertura} Das ${fmtN(resumoTurmas.total)} turmas ofertadas, ${fmtN(resumoTurmas.atribuidas)} (${fmtPct(resumoTurmas.atribuidas, resumoTurmas.total)}) já possuem ao menos uma disciplina com professor, o que corresponde a ${fmtN(aulasAtrib)} das ${fmtN(aulasTotal)} aulas disponíveis (${fmtPct(aulasAtrib, aulasTotal)}). ` +
+      (pend.length ? `Permanecem ${fmtN(pend.length)} ${plural(pend.length, 'oferta sem professor', 'ofertas sem professor')}${pendSubst.length ? `, sendo ${fmtN(pendSubst.length)} em condição de substituição (o professor anterior deixou a turma e ninguém assumiu ainda)` : ''}, somando ${fmtN(aulasPend)} ${plural(aulasPend, 'aula', 'aulas')}.` : 'Todas as ofertas foram atribuídas.'));
   }
   p(`Entre os ${fmtN(nProf)} professores ativos considerados, ${fmtN(profAtrib)} (${fmtPct(profAtrib, nProf)}) atribuíram aulas e ${fmtN(semAtrib.length)} (${fmtPct(semAtrib.length, nProf)}) ${plural(semAtrib.length, 'ainda não realizou atribuição', 'ainda não realizaram atribuição')}.` +
     (afastados.length ? ` Dos que atribuíram, ${fmtN(afastados.length)} ${plural(afastados.length, 'professor deixou', 'professores deixaram')} turmas posteriormente por afastamento.` : ''));
   tb(['Indicador', 'Total', 'Atribuído', 'Pendente', '% atribuído'], [
     ['Professores', fmtN(nProf), fmtN(profAtrib), fmtN(semAtrib.length), fmtPct(profAtrib, nProf)],
-    ['Turmas', fmtN(ofertasEstado.length), fmtN(atrib.length), fmtN(pend.length), fmtPct(atrib.length, ofertasEstado.length)],
+    ['Turmas (físicas)', fmtN(resumoTurmas.total), fmtN(resumoTurmas.atribuidas), fmtN(resumoTurmas.pendentes), fmtPct(resumoTurmas.atribuidas, resumoTurmas.total)],
     ['Aulas', fmtN(aulasTotal), fmtN(aulasAtrib), fmtN(aulasPend), fmtPct(aulasAtrib, aulasTotal)],
   ], [1, 2, 3, 4]);
   const g = relEscrito.graficos;
@@ -996,30 +1127,32 @@ function montarBlocosRelatorio(obs) {
     if (escolasPend.length) {
       const top = escolasPend.slice().sort((a, b) => (b.total - b.atrib) - (a.total - a.atrib) || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 3);
       txt += `As maiores pendências estão em ${listaTexto(top.map(e => `${e.nome} (${e.total - e.atrib} ${plural(e.total - e.atrib, 'turma', 'turmas')} e ${e.aulasTotal - e.aulasAtrib} aulas)`))}. `;
-      txt += `O menor índice de atribuição é o da escola ${dadosAndamento[0].nome}, com ${dadosAndamento[0].pct}% das turmas atribuídas.`;
+      txt += `O menor índice de atribuição é o da escola ${dadosAndamento[0].nome}, com ${dadosAndamento[0].pct}% das turmas com pelo menos uma disciplina atribuída.`;
     }
     p(txt.trim());
-    tb(['Escola', 'Turmas (atrib./total)', '% atribuído', 'Aulas (atrib./total)', 'Turmas pendentes'],
+    tb(['Escola', 'Turmas (c/ ao menos 1 atribuição / total)', '% atribuído', 'Aulas (atrib./total)', 'Turmas pendentes'],
       dadosAndamento.map(e => [e.nome, `${e.atrib} / ${e.total}`, e.pct + '%', `${e.aulasAtrib} / ${e.aulasTotal}`, String(e.total - e.atrib)]), [1, 2, 3, 4]);
   }
 
   const porDisc = {};
   pend.forEach(o => {
     const k = o.discipline_id || '_';
-    const d = porDisc[k] || (porDisc[k] = { id: k, nome: o.disciplines?.name || '-', turmas: 0, aulas: 0 });
+    const d = porDisc[k] || (porDisc[k] = { id: k, nome: o.disciplines?.name || '-', turmas: 0, aulas: 0, subst: 0 });
     d.turmas++; d.aulas += o.lesson_count || 0;
+    if (o.estado.status === 'Disponível para Substituição') d.subst++;
   });
   const semPorDisc = {};
   semAtrib.forEach(pr => { if (pr.discipline_id) semPorDisc[pr.discipline_id] = (semPorDisc[pr.discipline_id] || 0) + 1; });
   const discPend = Object.values(porDisc).sort((a, b) => b.aulas - a.aulas || a.nome.localeCompare(b.nome, 'pt-BR'));
   if (pend.length) {
-    h('Turmas não atribuídas');
+    h('Turmas com pendências');
     const porPer = {};
     pend.forEach(o => { const k = o.classes?.period || 'Não informado'; porPer[k] = porPer[k] || { t: 0, a: 0 }; porPer[k].t++; porPer[k].a += o.lesson_count || 0; });
-    const perTxt = Object.keys(porPer).sort((a, b) => ordemPeriodo(a) - ordemPeriodo(b)).map(k => `${k}: ${porPer[k].t} ${plural(porPer[k].t, 'turma', 'turmas')} (${porPer[k].a} aulas)`);
-    p(`As ${fmtN(pend.length)} turmas pendentes distribuem-se em ${discPend.length} ${plural(discPend.length, 'disciplina', 'disciplinas')}. A disciplina com maior volume de aulas pendentes é ${discPend[0].nome}, com ${discPend[0].turmas} ${plural(discPend[0].turmas, 'turma', 'turmas')} e ${discPend[0].aulas} aulas. Por período, a distribuição é a seguinte - ${listaTexto(perTxt)}.`);
-    tb(['Disciplina', 'Turmas pendentes', 'Aulas pendentes', 'Professores da disciplina sem atribuição'],
-      discPend.map(d => [d.nome, String(d.turmas), String(d.aulas), String(semPorDisc[d.id] || 0)]), [1, 2, 3]);
+    const perTxt = Object.keys(porPer).sort((a, b) => ordemPeriodo(a) - ordemPeriodo(b)).map(k => `${k}: ${porPer[k].t} ${plural(porPer[k].t, 'oferta', 'ofertas')} (${porPer[k].a} aulas)`);
+    p(`As ${fmtN(pend.length)} ofertas pendentes distribuem-se em ${discPend.length} ${plural(discPend.length, 'disciplina', 'disciplinas')}. A disciplina com maior volume de aulas pendentes é ${discPend[0].nome}, com ${discPend[0].turmas} ${plural(discPend[0].turmas, 'oferta', 'ofertas')} e ${discPend[0].aulas} aulas. Por período, a distribuição é a seguinte - ${listaTexto(perTxt)}.` +
+      (pendSubst.length ? ` Observação: ${pendSubst.length} ${plural(pendSubst.length, 'oferta está', 'ofertas estão')} na condição "Disponível para Atribuir em Substituição" (já houve professor que deixou a turma e ninguém assumiu ainda).` : ''));
+    tb(['Disciplina', 'Ofertas pendentes', 'Aulas pendentes', 'Em substituição', 'Professores da disciplina sem atribuição'],
+      discPend.map(d => [d.nome, String(d.turmas), String(d.aulas), String(d.subst || 0), String(semPorDisc[d.id] || 0)]), [1, 2, 3, 4]);
   }
 
   const ativos = professores.map(pr => ({ pr, info: turmasPorProfessor[pr.id] })).filter(x => x.info && x.info.turmas.length > 0);
@@ -1056,7 +1189,7 @@ function montarBlocosRelatorio(obs) {
     });
     const motivos = Object.keys(porMotivo).sort((a, b) => porMotivo[b] - porMotivo[a] || a.localeCompare(b, 'pt-BR'));
     p(`${afastados.length} ${plural(afastados.length, 'professor se afastou', 'professores se afastaram')} após atribuir aulas, deixando ${totalTurmas} ${plural(totalTurmas, 'turma', 'turmas')}. ` +
-      (totalSemProfAfast ? `Dessas, ${totalSemProfAfast} ${plural(totalSemProfAfast, 'ainda está sem professor', 'ainda estão sem professor')}` + (totalTurmas > totalSemProfAfast ? ` e ${totalTurmas - totalSemProfAfast} já ${plural(totalTurmas - totalSemProfAfast, 'foi reatribuída', 'foram reatribuídas')}` : '') + '. ' : 'Todas as turmas deixadas já foram reatribuídas. ') +
+      (totalSemProfAfast ? `Dessas, ${totalSemProfAfast} ${plural(totalSemProfAfast, 'ainda está sem professor', 'ainda estão sem professor')} (Disponível para Atribuir em Substituição)` + (totalTurmas > totalSemProfAfast ? ` e ${totalTurmas - totalSemProfAfast} já ${plural(totalTurmas - totalSemProfAfast, 'foi reatribuída', 'foram reatribuídas')}` : '') + '. ' : 'Todas as turmas deixadas já foram reatribuídas. ') +
       `O principal motivo registrado é "${motivos[0]}" (${porMotivo[motivos[0]]} ${plural(porMotivo[motivos[0]], 'professor', 'professores')}).`);
     tb(['Motivo do afastamento', 'Professores'], motivos.map(m => [m, String(porMotivo[m])]), [1]);
     const linhasAf = afastados.slice().sort((a, b) => {
@@ -1085,14 +1218,15 @@ function montarBlocosRelatorio(obs) {
 
   h('Considerações e pontos de atenção');
   const pontos = [];
-  if (ofertasEstado.length && !pend.length) pontos.push('Não há turmas pendentes: a atribuição está completa para os filtros selecionados.');
-  if (pend.length) pontos.push(`Restam ${fmtN(pend.length)} turmas (${fmtN(aulasPend)} aulas) sem professor, distribuídas em ${escolasPend.length} ${plural(escolasPend.length, 'escola', 'escolas')}.`);
+  if (ofertasEstado.length && !pend.length) pontos.push('Não há ofertas pendentes: a atribuição está completa para os filtros selecionados.');
+  if (pend.length) pontos.push(`Restam ${fmtN(pend.length)} ${plural(pend.length, 'oferta', 'ofertas')} sem professor (${fmtN(aulasPend)} aulas), distribuídas em ${escolasPend.length} ${plural(escolasPend.length, 'escola', 'escolas')}.`);
+  if (pendSubst.length) pontos.push(`${pendSubst.length} ${plural(pendSubst.length, 'oferta está', 'ofertas estão')} como "Disponível para Atribuir em Substituição": já tiveram professor que saiu e precisam de reatribuição prioritária.`);
   const alocaveis = discPend.filter(d => semPorDisc[d.id]);
   const criticas = discPend.filter(d => !semPorDisc[d.id]);
-  if (alocaveis.length) pontos.push(`Há professores sem atribuição em disciplinas que ainda têm turmas pendentes - ${listaTexto(alocaveis.map(d => `${d.nome}: ${d.turmas} ${plural(d.turmas, 'turma pendente', 'turmas pendentes')} e ${semPorDisc[d.id]} ${plural(semPorDisc[d.id], 'professor sem atribuição', 'professores sem atribuição')}`))} -, o que indica possibilidade de alocação direta.`);
-  if (criticas.length) pontos.push(`${plural(criticas.length, 'Na disciplina', 'Nas disciplinas')} ${listaTexto(criticas.map(d => d.nome))} há turmas pendentes e nenhum professor da própria disciplina sem atribuição, sendo necessário avaliar alternativas como carga suplementar, substituição ou convocação de novos profissionais.`);
+  if (alocaveis.length) pontos.push(`Há professores sem atribuição em disciplinas que ainda têm ofertas pendentes - ${listaTexto(alocaveis.map(d => `${d.nome}: ${d.turmas} ${plural(d.turmas, 'oferta pendente', 'ofertas pendentes')} e ${semPorDisc[d.id]} ${plural(semPorDisc[d.id], 'professor sem atribuição', 'professores sem atribuição')}`))} -, o que indica possibilidade de alocação direta.`);
+  if (criticas.length) pontos.push(`${plural(criticas.length, 'Na disciplina', 'Nas disciplinas')} ${listaTexto(criticas.map(d => d.nome))} há ofertas pendentes e nenhum professor da própria disciplina sem atribuição, sendo necessário avaliar alternativas como carga suplementar, substituição ou convocação de novos profissionais.`);
   if (totalSemProfAfast) pontos.push(`${totalSemProfAfast} ${plural(totalSemProfAfast, 'turma deixada', 'turmas deixadas')} por afastamento ${plural(totalSemProfAfast, 'segue', 'seguem')} sem professor e ${plural(totalSemProfAfast, 'exige', 'exigem')} reatribuição prioritária.`);
-  if (semAtrib.length && !alocaveis.length && pend.length === 0) pontos.push(`${semAtrib.length} ${plural(semAtrib.length, 'professor permanece', 'professores permanecem')} sem atribuição, sem turmas pendentes correspondentes em sua disciplina.`);
+  if (semAtrib.length && !alocaveis.length && pend.length === 0) pontos.push(`${semAtrib.length} ${plural(semAtrib.length, 'professor permanece', 'professores permanecem')} sem atribuição, sem ofertas pendentes correspondentes em sua disciplina.`);
   const tresEsc = ativos.filter(x => x.info.escolas.size >= 3).length;
   if (tresEsc) pontos.push(`${tresEsc} ${plural(tresEsc, 'professor atua', 'professores atuam')} em três ou mais escolas, o que pode demandar atenção quanto a deslocamentos e compatibilidade de horários.`);
   if (!pontos.length) pontos.push('Nenhum ponto crítico identificado nos dados analisados.');
@@ -1191,11 +1325,11 @@ function montarBlocosNova(obs) {
   h('Resumo da nova atribuição');
   p(`Este relatório analisa a nova atribuição de aulas realizada ${frase}. Nesse período foram registradas ${fmtN(eventos.length)} ${plural(eventos.length, 'atribuição', 'atribuições')} no sistema, envolvendo ${fmtN(profsEv)} ${plural(profsEv, 'professor', 'professores')}.`);
   if (U.length) {
-    p(`Estavam disponíveis para atribuição ${fmtN(U.length)} ${plural(U.length, 'turma', 'turmas')} (${fmtN(aulasDe(U))} aulas)` +
+    p(`Estavam disponíveis para atribuição ${fmtN(U.length)} ${plural(U.length, 'oferta', 'ofertas')} (${fmtN(aulasDe(U))} aulas)` +
       (reab ? `, sendo ${fmtN(novas)} ${plural(novas, 'ainda não atribuída', 'ainda não atribuídas')} e ${fmtN(reab)} ${plural(reab, 'que já teve professor anteriormente e foi reaberta', 'que já tiveram professor anteriormente e foram reabertas')}` : '') +
       `. Dessas, ${fmtN(Ua.length)} (${fmtPct(Ua.length, U.length)}) foram atribuídas, o que corresponde a ${fmtN(aulasDe(Ua))} aulas (${fmtPct(aulasDe(Ua), aulasDe(U))}). ` +
-      (Up.length ? `Permanecem ${fmtN(Up.length)} ${plural(Up.length, 'turma sem professor', 'turmas sem professor')}, somando ${fmtN(aulasDe(Up))} aulas.` : 'Todas as turmas disponíveis foram atribuídas.'));
-    tb(['Indicador', 'Turmas', 'Aulas'], [
+      (Up.length ? `Permanecem ${fmtN(Up.length)} ${plural(Up.length, 'oferta sem professor', 'ofertas sem professor')}, somando ${fmtN(aulasDe(Up))} aulas.` : 'Todas as ofertas disponíveis foram atribuídas.'));
+    tb(['Indicador', 'Ofertas', 'Aulas'], [
       ['Disponíveis para a nova atribuição', fmtN(U.length), fmtN(aulasDe(U))],
       ['Atribuídas', fmtN(Ua.length), fmtN(aulasDe(Ua))],
       ['Ainda sem professor', fmtN(Up.length), fmtN(aulasDe(Up))],
@@ -1224,8 +1358,8 @@ function montarBlocosNova(obs) {
     const lista = Object.keys(esc_).sort((a, b) => (esc_[b].disp - esc_[b].atr) - (esc_[a].disp - esc_[a].atr) || a.localeCompare(b, 'pt-BR'));
     const concl = lista.filter(k => esc_[k].disp === esc_[k].atr), pen = lista.filter(k => esc_[k].disp > esc_[k].atr);
     let txt = `Participaram da nova atribuição ${lista.length} ${plural(lista.length, 'escola', 'escolas')}. `;
-    txt += !pen.length ? 'Todas tiveram as turmas disponíveis integralmente atribuídas.' :
-      `${concl.length ? `${concl.length} ${plural(concl.length, 'concluiu', 'concluíram')} a atribuição (${listaTexto(concl)}). ` : ''}As maiores pendências estão em ${listaTexto(pen.slice(0, 3).map(k => `${k} (${esc_[k].disp - esc_[k].atr} ${plural(esc_[k].disp - esc_[k].atr, 'turma', 'turmas')})`))}.`;
+    txt += !pen.length ? 'Todas tiveram as ofertas disponíveis integralmente atribuídas.' :
+      `${concl.length ? `${concl.length} ${plural(concl.length, 'concluiu', 'concluíram')} a atribuição (${listaTexto(concl)}). ` : ''}As maiores pendências estão em ${listaTexto(pen.slice(0, 3).map(k => `${k} (${esc_[k].disp - esc_[k].atr} ${plural(esc_[k].disp - esc_[k].atr, 'oferta', 'ofertas')})`))}.`;
     p(txt.trim());
     tb(['Escola', 'Disponíveis', 'Atribuídas', 'Pendentes', '% atribuído'], lista.map(k => [k, String(esc_[k].disp), String(esc_[k].atr), String(esc_[k].disp - esc_[k].atr), fmtPct(esc_[k].atr, esc_[k].disp)]), [1, 2, 3, 4]);
   }
@@ -1260,24 +1394,24 @@ function montarBlocosNova(obs) {
   Up.forEach(x => { const k = x.o.discipline_id || '_'; const d = porDisc[k] || (porDisc[k] = { id: k, nome: x.o.disciplines?.name || '-', turmas: 0, aulas: 0 }); d.turmas++; d.aulas += x.o.lesson_count || 0; });
   const discPend = Object.values(porDisc).sort((a, b) => b.aulas - a.aulas || a.nome.localeCompare(b.nome, 'pt-BR'));
   if (Up.length) {
-    h('Turmas ainda sem professor');
+    h('Ofertas ainda sem professor');
     const reabP = Up.filter(x => x.reaberta).length;
-    p(`Após a nova atribuição, ${fmtN(Up.length)} ${plural(Up.length, 'turma permanece sem professor', 'turmas permanecem sem professor')}, em ${discPend.length} ${plural(discPend.length, 'disciplina', 'disciplinas')}. A de maior volume é ${discPend[0].nome}, com ${discPend[0].turmas} ${plural(discPend[0].turmas, 'turma', 'turmas')} e ${discPend[0].aulas} aulas.` +
+    p(`Após a nova atribuição, ${fmtN(Up.length)} ${plural(Up.length, 'oferta permanece sem professor', 'ofertas permanecem sem professor')}, em ${discPend.length} ${plural(discPend.length, 'disciplina', 'disciplinas')}. A de maior volume é ${discPend[0].nome}, com ${discPend[0].turmas} ${plural(discPend[0].turmas, 'oferta', 'ofertas')} e ${discPend[0].aulas} aulas.` +
       (reabP ? ` ${reabP} ${plural(reabP, 'delas já teve', 'delas já tiveram')} professor anteriormente (saída ou afastamento).` : ''));
-    tb(['Disciplina', 'Turmas pendentes', 'Aulas pendentes', 'Professores da disciplina sem turmas hoje'], discPend.map(d => [d.nome, String(d.turmas), String(d.aulas), String(semPorDisc[d.id] || 0)]), [1, 2, 3]);
+    tb(['Disciplina', 'Ofertas pendentes', 'Aulas pendentes', 'Professores da disciplina sem turmas hoje'], discPend.map(d => [d.nome, String(d.turmas), String(d.aulas), String(semPorDisc[d.id] || 0)]), [1, 2, 3]);
   }
 
   addObs();
 
   h('Considerações finais');
   const pontos = [];
-  if (!Up.length) pontos.push('Todas as turmas disponíveis no período foram atribuídas.');
-  else pontos.push(`Permanecem ${Up.length} ${plural(Up.length, 'turma', 'turmas')} sem professor após a nova atribuição, o que corresponde a ${aulasDe(Up)} aulas.`);
+  if (!Up.length) pontos.push('Todas as ofertas disponíveis no período foram atribuídas.');
+  else pontos.push(`Permanecem ${Up.length} ${plural(Up.length, 'oferta', 'ofertas')} sem professor após a nova atribuição, o que corresponde a ${aulasDe(Up)} aulas.`);
   if (Up.length && discPend.length) {
     const aloc = discPend.filter(d => semPorDisc[d.id]);
     if (aloc.length) pontos.push(`Há professores sem turmas hoje nas disciplinas com pendência (${listaTexto(aloc.map(d => d.nome))}), o que permite alocação direta.`);
     const crit = discPend.filter(d => !semPorDisc[d.id]);
-    if (crit.length) pontos.push(`Nas disciplinas ${listaTexto(crit.map(d => d.nome))} não há professor da própria disciplina disponível para assumir as turmas pendentes.`);
+    if (crit.length) pontos.push(`Nas disciplinas ${listaTexto(crit.map(d => d.nome))} não há professor da própria disciplina disponível para assumir as ofertas pendentes.`);
   }
   if (!pontos.length) pontos.push('Nenhum ponto crítico identificado.');
   ul(pontos);
