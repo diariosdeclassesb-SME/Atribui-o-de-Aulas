@@ -74,13 +74,15 @@
 
   .secao-titulo { font-size: 15px; font-weight: 700; margin: 24px 0 12px; color: #111; }
 
-  .faltantes-escola, .escola-sede-bloco { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .faltantes-escola-header, .escola-sede-header { padding: 10px 14px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .faltantes-escola, .escola-sede-bloco, .prof-bloco { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .faltantes-escola-header, .escola-sede-header, .prof-bloco-header { padding: 10px 14px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
   .faltantes-escola-header { background: #fef2f2; }
   .escola-sede-header { background: #eff6ff; color: #1e3a8a; }
+  .prof-bloco-header { background: #f5f3ff; color: #5b21b6; }
   .faltantes-escola-header .qtd { font-weight: 500; font-size: 12px; color: var(--red); }
   .escola-sede-header .qtd { font-weight: 500; font-size: 12px; color: #1e40af; }
-  .faltantes-escola-body table, .escola-sede-body table { font-size: 13px; }
+  .prof-bloco-header .qtd { font-weight: 500; font-size: 12px; color: #5b21b6; }
+  .faltantes-escola-body table, .escola-sede-body table, .prof-bloco-body table { font-size: 13px; }
 
   @media print {
     @page { size: A4 landscape; margin: 10mm; }
@@ -93,7 +95,7 @@
     .bloco-totais { page-break-inside: avoid; }
     tr.detail-row { display: table-row !important; }
     .badge { border: 1px solid #999; }
-    .escola-sede-body, .faltantes-escola-body { display: block !important; }
+    .escola-sede-body, .faltantes-escola-body, .prof-bloco-body { display: block !important; }
     #tabela-professores > thead > tr > th { position: static; box-shadow: none; }
     .progresso, .progresso > span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     tr.linha-click { cursor: default; }
@@ -115,12 +117,12 @@
   th.sortable:hover { color: var(--primary); }
   th.sortable .seta { display: inline-block; width: 12px; font-size: 10px; margin-left: 3px; color: var(--primary); }
   #tabela-professores > thead > tr > th { position: sticky; top: var(--header-h, 50px); z-index: 5; box-shadow: 0 1px 0 var(--border); }
-  .escola-sede-body, .faltantes-escola-body { display: none; }
-  .escola-sede-bloco.aberto .escola-sede-body, .faltantes-escola.aberto .faltantes-escola-body { display: block; }
-  .escola-sede-header, .faltantes-escola-header { cursor: pointer; user-select: none; }
-  .escola-sede-bloco:not(.aberto) .escola-sede-header, .faltantes-escola:not(.aberto) .faltantes-escola-header { border-bottom: none; }
+  .escola-sede-body, .faltantes-escola-body, .prof-bloco-body { display: none; }
+  .escola-sede-bloco.aberto .escola-sede-body, .faltantes-escola.aberto .faltantes-escola-body, .prof-bloco.aberto .prof-bloco-body { display: block; }
+  .escola-sede-header, .faltantes-escola-header, .prof-bloco-header { cursor: pointer; user-select: none; }
+  .escola-sede-bloco:not(.aberto) .escola-sede-header, .faltantes-escola:not(.aberto) .faltantes-escola-header, .prof-bloco:not(.aberto) .prof-bloco-header { border-bottom: none; }
   .seta-bloco { display: inline-block; width: 14px; font-size: 11px; transition: transform .15s; }
-  .escola-sede-bloco.aberto .seta-bloco, .faltantes-escola.aberto .seta-bloco { transform: rotate(90deg); }
+  .escola-sede-bloco.aberto .seta-bloco, .faltantes-escola.aberto .seta-bloco, .prof-bloco.aberto .seta-bloco { transform: rotate(90deg); }
   .toolbar { display: flex; gap: 8px; margin: -4px 0 10px; }
   .btn-mini { padding: 4px 10px; border: 1px solid var(--border); background: #fff; border-radius: 6px; font-size: 12px; cursor: pointer; color: #374151; }
   .btn-mini:hover { border-color: var(--primary); color: var(--primary); }
@@ -299,19 +301,8 @@
       <button class="chip" data-sit="afastado" onclick="aplicarSituacao('afastado')">Afastados <b id="c-afastado">0</b></button>
     </div>
     <div class="info-filtro" id="info-filtro"></div>
-    <table id="tabela-professores">
-      <thead><tr>
-        <th style="width:30px"></th>
-        <th class="sortable" data-sort="nome" onclick="ordenarPor('nome')">Professor <span class="seta"></span></th>
-        <th class="sortable" data-sort="disciplina" onclick="ordenarPor('disciplina')">Disciplina <span class="seta"></span></th>
-        <th class="sortable" data-sort="sede" onclick="ordenarPor('sede')">Escola Sede <span class="seta"></span></th>
-        <th class="sortable" data-sort="situacao" onclick="ordenarPor('situacao')">Situação <span class="seta"></span></th>
-        <th class="sortable center" data-sort="turmas" onclick="ordenarPor('turmas')">Turmas <span class="seta"></span></th>
-        <th class="sortable center" data-sort="aulas" onclick="ordenarPor('aulas')">Aulas <span class="seta"></span></th>
-        <th class="sortable center" data-sort="escolas" onclick="ordenarPor('escolas')">Escolas <span class="seta"></span></th>
-      </tr></thead>
-      <tbody id="lista-rel"><tr><td colspan="8" class="empty">Carregando...</td></tr></tbody>
-    </table>
+    <div class="toolbar no-print"><button class="btn-mini" onclick="expandirTodos('lista-professores', true)">Expandir tudo</button><button class="btn-mini" onclick="expandirTodos('lista-professores', false)">Recolher tudo</button></div>
+    <div id="lista-professores"><div class="empty">Carregando...</div></div>
 
     <div class="secao-titulo">Professores afastados</div>
     <div id="lista-afastados"><div class="empty">Carregando...</div></div>
@@ -700,29 +691,85 @@ function irParaFaltantes(escolaId) {
 }
 function toggleBloco(header) { header.parentElement.classList.toggle('aberto'); }
 function expandirTodos(containerId, abrir) {
-  document.querySelectorAll('#' + containerId + ' .escola-sede-bloco, #' + containerId + ' .faltantes-escola').forEach(el => el.classList.toggle('aberto', abrir));
+  document.querySelectorAll('#' + containerId + ' .escola-sede-bloco, #' + containerId + ' .faltantes-escola, #' + containerId + ' .prof-bloco').forEach(el => el.classList.toggle('aberto', abrir));
 }
 
+/* ===== LISTA DE PROFESSORES — agora em blocos colapsáveis (mesmo padrão de Escola Sede / Faltantes) ===== */
 function desenharTabelaProfessores() {
   const profs = ctxRel.professores;
   atualizarChips();
   const lista = ordenarProfessores(profs.filter(passaSituacao), ordemProf);
-  const linhas = lista.map(p => {
-    const info = turmasPorProfessor[p.id];
+  const box = $('lista-professores');
+  if (!lista.length) {
+    box.innerHTML = `<div class="empty">Nenhum professor encontrado${situacaoFiltro !== 'todos' ? ' nesta situação' : ''}.</div>`;
+    $('info-filtro').textContent = situacaoFiltro === 'todos' ? '' : `Exibindo 0 de ${profs.length} professores — ${ROTULOS_SIT[situacaoFiltro]}`;
+    return;
+  }
+
+  // Agrupa por situação principal
+  const grupos = { atribuiu: [], sem: [], afastado: [] };
+  lista.forEach(p => {
     const s = situacaoDoProf(p);
-    let badge = s.atrib ? '<span class="badge badge-ok">Atribuiu</span>' : '<span class="badge badge-falta">Sem atribuição</span>';
-    if (s.afast) badge += ' <span class="badge" style="background:#fef3c7;color:#92400e;">Afastado' + (s.ativas ? '' : ' (turmas deixadas)') + '</span>';
-    return `
-      <tr class="prof-row" data-teacher="${p.id}" onclick="toggleDetalhes('${p.id}', this)">
+    if (s.afast) grupos.afastado.push(p);
+    else if (s.atrib) grupos.atribuiu.push(p);
+    else grupos.sem.push(p);
+  });
+
+  const titulos = {
+    atribuiu: { rotulo: 'Atribuíram aulas', cor: 'badge-ok', desc: 'Professores que possuem turmas atribuídas no momento.' },
+    sem:      { rotulo: 'Sem atribuição',  cor: 'badge-falta', desc: 'Professores que ainda não atribuíram aulas.' },
+    afastado: { rotulo: 'Afastados',       cor: 'badge-carga', desc: 'Professores que se afastaram após atribuir (as turmas podem ter sido reatribuídas).' },
+  };
+
+  const blocosHtml = ['atribuiu', 'sem', 'afastado'].map(chave => {
+    const arr = grupos[chave];
+    if (!arr.length) return '';
+    const t = titulos[chave];
+    const linhas = arr.map(p => {
+      const info = turmasPorProfessor[p.id] || { turmas: [], aulas: 0, escolas: new Set() };
+      const s = situacaoDoProf(p);
+      const badges = [];
+      if (s.ativas) badges.push('<span class="badge badge-ok">Com turmas</span>');
+      if (s.afast) badges.push('<span class="badge badge-carga">Afastado</span>');
+      if (!s.ativas && !s.afast) badges.push('<span class="badge badge-falta">Sem atribuição</span>');
+      return `<tr class="linha-click" onclick="toggleDetalhes('${p.id}', this)" data-teacher="${p.id}">
         <td class="center"><span class="toggle">▶</span></td>
-        <td>${esc(p.full_name)}</td><td>${esc(p.disciplines?.name || '—')}</td><td>${esc(nomeEscolaSede(p))}</td><td>${badge}</td>
-        <td class="center">${info.turmas.length}</td><td class="center">${info.aulas}</td><td class="center">${info.escolas.size}</td>
+        <td>${esc(p.full_name)}</td>
+        <td>${esc(p.disciplines?.name || '—')}</td>
+        <td>${esc(nomeEscolaSede(p))}</td>
+        <td>${badges.join(' ')}</td>
+        <td class="center">${info.turmas.length}</td>
+        <td class="center">${info.aulas}</td>
+        <td class="center">${info.escolas.size}</td>
       </tr>
       <tr class="detail-row" id="detail-${p.id}"><td colspan="8"><div class="detail-inner" id="detail-inner-${p.id}"><em style="color:var(--muted);font-size:13px;">Clique para carregar...</em></div></td></tr>`;
+    }).join('');
+    return `<div class="prof-bloco" data-grupo="${chave}">
+      <div class="prof-bloco-header" onclick="toggleBloco(this)">
+        <span><span class="seta-bloco">▶</span>${t.rotulo} — <span class="badge ${t.cor}">${arr.length}</span></span>
+        <span class="qtd">${t.desc}</span>
+      </div>
+      <div class="prof-bloco-body">
+        <table id="tabela-professores">
+          <thead><tr>
+            <th style="width:30px"></th>
+            <th class="sortable" data-sort="nome" onclick="ordenarPor('nome')">Professor <span class="seta"></span></th>
+            <th class="sortable" data-sort="disciplina" onclick="ordenarPor('disciplina')">Disciplina <span class="seta"></span></th>
+            <th class="sortable" data-sort="sede" onclick="ordenarPor('sede')">Escola Sede <span class="seta"></span></th>
+            <th class="sortable" data-sort="situacao" onclick="ordenarPor('situacao')">Situação <span class="seta"></span></th>
+            <th class="sortable center" data-sort="turmas" onclick="ordenarPor('turmas')">Turmas <span class="seta"></span></th>
+            <th class="sortable center" data-sort="aulas" onclick="ordenarPor('aulas')">Aulas <span class="seta"></span></th>
+            <th class="sortable center" data-sort="escolas" onclick="ordenarPor('escolas')">Escolas <span class="seta"></span></th>
+          </tr></thead>
+          <tbody>${linhas}</tbody>
+        </table>
+      </div>
+    </div>`;
   }).join('');
-  $('lista-rel').innerHTML = lista.length ? linhas : `<tr><td colspan="8" class="empty">Nenhum professor encontrado${situacaoFiltro !== 'todos' ? ' nesta situação' : ''}.</td></tr>`;
+
+  box.innerHTML = blocosHtml;
   $('info-filtro').textContent = situacaoFiltro === 'todos' ? '' : `Exibindo ${lista.length} de ${profs.length} professores — ${ROTULOS_SIT[situacaoFiltro]}`;
-  document.querySelectorAll('#tabela-professores th.sortable').forEach(th => {
+  document.querySelectorAll('#lista-professores th.sortable').forEach(th => {
     th.querySelector('.seta').textContent = th.dataset.sort === ordemProf.col ? (ordemProf.dir === 1 ? '▲' : '▼') : '';
   });
 }
@@ -734,6 +781,7 @@ function renderTabelaProfessores(professores, ofertasEstado) {
 
 function toggleDetalhes(teacherId, row) {
   const detailRow = document.getElementById('detail-' + teacherId);
+  if (!detailRow) return;
   if (detailRow.classList.contains('show')) { detailRow.classList.remove('show'); row.classList.remove('expanded'); return; }
   row.classList.add('expanded'); detailRow.classList.add('show');
   const info = turmasPorProfessor[teacherId]?.turmas || [];
@@ -1267,260 +1315,28 @@ function montarBlocosNova(obs) {
 
   addObs();
 
-  /* ---- Considerações ---- */
-  h('Considerações e pontos de atenção');
+  /* ---- Considerações finais ---- */
+  h('Considerações finais');
   const pontos = [];
-  if (U.length && !Up.length) pontos.push('Todas as turmas disponíveis na nova atribuição foram atribuídas.');
-  if (Up.length) {
-    const escP = new Set(Up.map(x => nomeEsc(x.o))).size;
-    pontos.push(`Restam ${fmtN(Up.length)} turmas (${fmtN(aulasDe(Up))} aulas) sem professor, distribuídas em ${escP} ${plural(escP, 'escola', 'escolas')}.`);
+  if (!Up.length) pontos.push('Todas as turmas disponíveis no período foram atribuídas.');
+  else pontos.push(`Permanecem ${Up.length} ${plural(Up.length, 'turma', 'turmas')} sem professor após a nova atribuição, o que corresponde a ${aulasDe(Up)} aulas.`);
+  if (Up.length && discPend.length) {
+    const aloc = discPend.filter(d => semPorDisc[d.id]);
+    if (aloc.length) pontos.push(`Há professores sem turmas hoje nas disciplinas com pendência (${listaTexto(aloc.map(d => d.nome))}), o que permite alocação direta.`);
+    const crit = discPend.filter(d => !semPorDisc[d.id]);
+    if (crit.length) pontos.push(`Nas disciplinas ${listaTexto(crit.map(d => d.nome))} não há professor da própria disciplina disponível para assumir as turmas pendentes.`);
   }
-  const alocaveis = discPend.filter(d => semPorDisc[d.id]), criticas = discPend.filter(d => !semPorDisc[d.id]);
-  if (alocaveis.length) pontos.push(`Há professores sem turmas em disciplinas que ainda têm pendências - ${listaTexto(alocaveis.map(d => `${d.nome}: ${d.turmas} ${plural(d.turmas, 'turma pendente', 'turmas pendentes')} e ${semPorDisc[d.id]} ${plural(semPorDisc[d.id], 'professor sem turmas', 'professores sem turmas')}`))} -, o que indica possibilidade de alocação direta.`);
-  if (criticas.length) pontos.push(`${plural(criticas.length, 'Na disciplina', 'Nas disciplinas')} ${listaTexto(criticas.map(d => d.nome))} há turmas pendentes e nenhum professor da própria disciplina sem turmas, sendo necessário avaliar alternativas como carga suplementar, substituição ou convocação de novos profissionais.`);
-  if (!pontos.length) pontos.push('Nenhum ponto crítico identificado nos dados analisados.');
+  if (!pontos.length) pontos.push('Nenhum ponto crítico identificado.');
   ul(pontos);
-  p('Este relatório considera somente as atribuições registradas no período informado e reflete a situação dos registros na data de emissão.');
+  p('Este relatório foi gerado automaticamente a partir dos dados registrados no sistema e considera exclusivamente as atribuições realizadas no período indicado.');
   return B;
 }
 
-/* ---------- Pré-visualização (HTML) ---------- */
-function blocosParaHtml(B) {
-  return B.map(b => {
-    if (b.t === 'h') return `<h3>${esc(b.text)}</h3>`;
-    if (b.t === 'p') return `<p>${esc(b.text)}</p>`;
-    if (b.t === 'ul') return `<ul>${b.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
-    if (b.t === 'imgs') return `<div class="rp-imgs">${b.items.map(i => `<img src="${i.src}" alt="Gráfico">`).join('')}</div>`;
-    if (b.t === 'table') {
-      const al = (i) => (b.center || []).includes(i) ? ' class="center"' : '';
-      return `<div class="rp-scroll"><table><thead><tr>${b.head.map((c, i) => `<th${al(i)}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map((c, i) => `<td${al(i)}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    }
-    return '';
-  }).join('');
-}
-function cabecalhoRelatorioHtml() {
-  const c = relEscrito.cfg || {};
-  const linhas = [c.secretaria, c.endereco, [c.telefone, c.email].filter(Boolean).join(' | ')].filter(Boolean);
-  return `<div class="rp-cab">${relEscrito.logo ? `<img src="${relEscrito.logo.src}" alt="Brasão">` : ''}<div><b>${esc(c.prefeitura || 'Prefeitura Municipal de Santa Branca')}</b>${linhas.map(l => `<br><span>${esc(l)}</span>`).join('')}</div></div>
-    <div class="rp-titulo">${esc(tituloRelatorio())}</div>
-    <div class="rp-sub">Emitido em ${new Date().toLocaleDateString('pt-BR')}<br>${esc(subtituloFiltros()).replace(/\n/g, '<br>')}</div>`;
-}
-function atualizarPreviewRelatorio() {
-  relEscrito.obs = $('rel-obs').value;
-  relEscrito.datas = $('rel-datas').value;
-  sincronizarPeriodoRel();
-  marcarChipsDias();
-  const aviso = (t) => { $('rel-preview').innerHTML = cabecalhoRelatorioHtml() + `<p style="text-align:center;color:#6b7280;padding:30px 0;">${t}</p>`; };
-  if (relEscrito.ini && relEscrito.fim && relEscrito.fim < relEscrito.ini) return aviso('A data final não pode ser anterior à data inicial.');
-  if (relEscrito.modo === 'nova' && !relEscrito.ini) return aviso('Informe a data de início da nova atribuição (ou clique em um dos dias acima) para ver o relatório.');
-  $('rel-preview').innerHTML = cabecalhoRelatorioHtml() + blocosParaHtml(blocosDoRelatorio());
-}
-
-/* ---------- Recursos (configurações, brasão, gráficos) ---------- */
-function carregarImagem(url) {
-  return new Promise(res => {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const w = img.naturalWidth || 300, h = img.naturalHeight || 300;
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-        res({ src: c.toDataURL('image/png'), w, h });
-      } catch (e) { res(null); }
-    };
-    img.onerror = () => res(null);
-    img.src = url;
-  });
-}
-async function carregarConfigRelatorio() {
-  try {
-    const { data } = await supabaseClient.from('daca_settings').select('*').eq('id', 1).maybeSingle();
-    relEscrito.cfg = data || {};
-  } catch (e) { relEscrito.cfg = relEscrito.cfg || {}; }
-  const url = relEscrito.cfg.logo_url || null;
-  if (url !== relEscrito.logoUrl) { relEscrito.logoUrl = url; relEscrito.logo = url ? await carregarImagem(url) : null; }
-}
-function capturarGraficos() {
-  const cap = (c) => (c && c.canvas) ? { src: c.canvas.toDataURL('image/png'), w: c.canvas.width, h: c.canvas.height } : null;
-  relEscrito.graficos = { turmas: cap(charts.turmas), professores: cap(charts.professores), porEscola: cap(charts.porEscola), topProf: cap(charts.topProf) };
-}
-
-const sigAssign = (l) => l.length + '|' + l.map(a => a.id + ':' + a.status + ':' + a.teacher_id).sort().join(',');
-async function abrirRelatorioEscrito(modo = 'geral') {
-  if (!cache.professores.length && !cache.ofertas.length) return toast('Não há dados para gerar o relatório');
-  relEscrito.modo = modo;
-  visaoBase = modo === 'nova';   // nova atribuição faz o próprio recorte; o geral usa a data escolhida
-  showLoading();
-  try {
-    // Busca as atribuições mais recentes: se alguém atribuiu em outra aba/computador, o relatório já sai atualizado
-    try {
-      const { data } = await supabaseClient.from('assignments').select('*');
-      if (data) cache.assignments = data;
-    } catch (e) { /* segue com os dados já carregados */ }
-    carregarRelatorio();
-    await carregarConfigRelatorio();
-    if (modo === 'geral') capturarGraficos();
-  } finally { hideLoading(); }
-  const nova = modo === 'nova';
-  $('rel-titulo-modal').textContent = nova ? 'Relatório de nova atribuição' : 'Relatório geral — análise dos resultados';
-  $('rel-lbl-ini').textContent = nova ? 'Início da nova atribuição *' : 'Início (opcional — vazio = toda a atribuição)';
-  $('rel-hint').textContent = nova
-    ? 'Informe a data em que começou a nova atribuição. O relatório considera apenas o que foi registrado a partir dela: o que estava disponível, o que foi atribuído e o que continua sem professor. Respeita os filtros de escola, período e disciplina.'
-    : 'Opcional. Escolha a data (ou um intervalo) para analisar apenas a atribuição feita nesse período: o relatório considera as turmas que estavam disponíveis no início dele e o que foi atribuído desde então. Sem data, o relatório cobre toda a atribuição. Respeita os filtros de escola, período e disciplina.';
-  $('rel-bloco-geral').style.display = nova ? 'none' : 'block';
-  $('rel-obs').value = relEscrito.obs || '';
-  $('rel-datas').value = relEscrito.datas || '';
-  setS(getS().ini, getS().fim);
-  montarChipsDias();
-  atualizarPreviewRelatorio();
-  $('modal-rel').classList.add('show');
-}
-function fecharRelatorioEscrito() {
-  $('modal-rel').classList.remove('show');
-  if (visaoBase) { visaoBase = false; carregarRelatorio(); }   // volta a tela ao recorte escolhido na página
-}
-
-/* ---------- PDF ---------- */
-function S(s) { // mantém só caracteres que a fonte padrão do PDF suporta
-  return String(s ?? '').replace(/[–—]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^\u0009\u000A\u0020-\u00FF•…]/g, '');
-}
-function baixarPdfRelatorio() {
-  if (!window.jspdf) return toast('Biblioteca de PDF não carregou. Verifique a conexão.');
-  if (tData !== null) aplicarMudancaData();   // garante que dados e gráficos refletem a data escolhida
-  sincronizarPeriodoRel();
-  if (relEscrito.fim && relEscrito.fim < relEscrito.ini) return toast('A data final não pode ser anterior à data inicial');
-  if (relEscrito.modo === 'nova' && !relEscrito.ini) return toast('Informe a data de início da nova atribuição');
-  showLoading();
-  setTimeout(() => {
-    try {
-      relEscrito.obs = $('rel-obs').value;
-      relEscrito.datas = $('rel-datas').value;
-      const B = blocosDoRelatorio();
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-      const W = 210, H = 297, M = 15, CW = W - 2 * M, LIMITE = H - 18;
-      const cfg = relEscrito.cfg || {};
-      let y = M;
-      const ensure = (h) => { if (y + h > LIMITE) { doc.addPage(); y = M; } };
-
-      // Cabeçalho
-      let logoH = 0;
-      if (relEscrito.logo) {
-        const lg = relEscrito.logo; let lw = 22 * lg.w / lg.h, lh = 22;
-        if (lw > 30) { lw = 30; lh = lw * lg.h / lg.w; }
-        try { doc.addImage(lg.src, 'PNG', M, y, lw, lh); logoH = lh; } catch (e) {}
-      }
-      let ty = y + 4;
-      doc.setTextColor(17, 24, 39);
-      const linhaCab = (txt, size, bold) => {
-        if (!txt) return;
-        doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size);
-        doc.text(S(txt), W / 2, ty, { align: 'center' }); ty += size * 0.42 + 1.2;
-      };
-      linhaCab(cfg.prefeitura || 'Prefeitura Municipal de Santa Branca', 13, true);
-      linhaCab(cfg.secretaria, 10, false);
-      linhaCab(cfg.endereco, 8, false);
-      linhaCab([cfg.telefone, cfg.email].filter(Boolean).join('  |  '), 8, false);
-      y = Math.max(y + logoH, ty) + 2;
-      doc.setDrawColor(37, 99, 235); doc.setLineWidth(0.6); doc.line(M, y, W - M, y); y += 8;
-
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(30, 64, 175);
-      doc.text(tituloRelatorio(), W / 2, y, { align: 'center' }); y += 6;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(107, 114, 128);
-      doc.text(S('Emitido em ' + new Date().toLocaleDateString('pt-BR')), W / 2, y, { align: 'center' }); y += 4.5;
-      doc.splitTextToSize(S(subtituloFiltros()), CW).forEach(l => { doc.text(l, W / 2, y, { align: 'center' }); y += 4.2; });
-      y += 5;
-
-      B.forEach(b => {
-        if (b.t === 'h') {
-          ensure(22);
-          y += 3;
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(30, 64, 175);
-          doc.text(S(b.text), M, y); y += 1.8;
-          doc.setDrawColor(209, 213, 219); doc.setLineWidth(0.3); doc.line(M, y, W - M, y); y += 5.5;
-        } else if (b.t === 'p') {
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(31, 41, 55);
-          doc.splitTextToSize(S(b.text), CW).forEach(l => { ensure(5.4); doc.text(l, M, y); y += 5.4; });
-          y += 2.5;
-        } else if (b.t === 'ul') {
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(31, 41, 55);
-          b.items.forEach(it => {
-            const ls = doc.splitTextToSize(S(it), CW - 7);
-            ls.forEach((l, i) => {
-              ensure(5.4);
-              if (i === 0) { doc.setFillColor(31, 41, 55); doc.circle(M + 2, y - 1.2, 0.6, 'F'); }
-              doc.text(l, M + 6, y); y += 5.4;
-            });
-            y += 1;
-          });
-          y += 1.5;
-        } else if (b.t === 'imgs') {
-          const gap = 4, n = b.items.length, w = (CW - gap * (n - 1)) / n;
-          const hs = b.items.map(i => w * i.h / i.w), hmax = Math.min(Math.max(...hs), 80);
-          ensure(hmax + 4);
-          b.items.forEach((i, k) => {
-            const hh = Math.min(hs[k], hmax), ww = hh === hs[k] ? w : w * hh / hs[k];
-            try { doc.addImage(i.src, 'PNG', M + k * (w + gap) + (w - ww) / 2, y, ww, hh); } catch (e) {}
-          });
-          y += hmax + 5;
-        } else if (b.t === 'table') {
-          ensure(26);
-          const colStyles = {}; (b.center || []).forEach(i => { colStyles[i] = { halign: 'center' }; });
-          doc.autoTable({
-            startY: y, margin: { left: M, right: M, bottom: 18 },
-            head: [b.head.map(S)], body: b.rows.map(r => r.map(S)),
-            styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, textColor: [31, 41, 55], lineColor: [229, 231, 235], lineWidth: 0.1 },
-            headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold', halign: 'left' },
-            alternateRowStyles: { fillColor: [249, 250, 251] },
-            columnStyles: colStyles,
-            didParseCell: (d) => { if (d.section === 'head' && (b.center || []).includes(d.column.index)) d.cell.styles.halign = 'center'; },
-          });
-          y = doc.lastAutoTable.finalY + 6;
-        }
-      });
-
-      // Rodapé com numeração
-      const total = doc.getNumberOfPages();
-      for (let i = 1; i <= total; i++) {
-        doc.setPage(i);
-        doc.setDrawColor(209, 213, 219); doc.setLineWidth(0.2); doc.line(M, H - 13, W - M, H - 13);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(107, 114, 128);
-        doc.text(S((cfg.prefeitura || 'Prefeitura Municipal de Santa Branca') + ' - ' + (relEscrito.modo === 'nova' ? 'Relatório de Nova Atribuição' : 'Análise da Atribuição de Aulas')), M, H - 8.5);
-        doc.text(`Página ${i} de ${total}`, W - M, H - 8.5, { align: 'right' });
-      }
-      const hojeIso = new Date().toISOString().slice(0, 10);
-      const sufixo = relEscrito.ini ? `${relEscrito.ini}_a_${relEscrito.fim || hojeIso}` : hojeIso;
-      doc.save(`${relEscrito.modo === 'nova' ? 'Relatorio_Nova_Atribuicao' : 'Relatorio_Analise'}_${sufixo}.pdf`);
-      toast('PDF gerado com sucesso!');
-    } catch (e) {
-      console.error(e);
-      toast('Erro ao gerar PDF');
-    } finally {
-      hideLoading();
-    }
-  }, 50);
-}
-
-function limparFiltros() {
-  $('f-escola').tomselect.clear();
-  $('f-disciplina').tomselect.clear();
-  $('f-periodo').value = ''; $('f-professor').value = '';
-  situacaoFiltro = 'todos';
-  setS('', '');
-  carregarRelatorio();
-}
-
-function ajustarAlturaHeader() {
-  const h = document.querySelector('header');
-  if (h) document.documentElement.style.setProperty('--header-h', h.offsetHeight + 'px');
-}
-window.addEventListener('resize', ajustarAlturaHeader);
-ajustarAlturaHeader();
-
-(async () => {
+/* ===================== INICIALIZAÇÃO ===================== */
+(async function init() {
   const session = await requireLogin();
   if (!session) return;
-  $('logout').onclick = (e) => { e.preventDefault(); logout(); };
+  document.getElementById('logout').addEventListener('click', (e) => { e.preventDefault(); logout(); });
   await carregarDados();
   montarChipsDias();
   carregarRelatorio();
