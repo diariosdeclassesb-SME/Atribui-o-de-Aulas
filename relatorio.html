@@ -186,6 +186,8 @@
   .chip-dia { border: 1px solid var(--border); background: #f9fafb; color: #374151; border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
   .chip-dia:hover { background: #f3f4f6; } .chip-dia.sel { background: #ede9fe; border-color: #c4b5fd; color: #5b21b6; font-weight: 600; }
   .rel-hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+  .periodo-atrib { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  .rel-periodo { font-weight: 600; color: #5b21b6; margin-top: 4px !important; }
 </style>
 </head>
 <body>
@@ -216,6 +218,15 @@
       <div><label>Disciplina</label><select id="f-disciplina"><option value="">Todas</option></select></div>
       <div><label>Professor</label><input id="f-professor" placeholder="Filtrar por nome" /></div>
     </div>
+    <div class="periodo-atrib">
+      <div class="rel-datas-linha">
+        <div><label for="f-ini">Atribuições a partir de (opcional)</label><input type="date" id="f-ini" oninput="aoMudarData('pagina')"></div>
+        <div><label for="f-fim">Até (opcional — vazio = até hoje)</label><input type="date" id="f-fim" oninput="aoMudarData('pagina')"></div>
+      </div>
+      <label>Dias com atribuições registradas (clique para escolher o dia; clique em outro dia para formar um intervalo)</label>
+      <div class="rel-dias" id="f-dias"></div>
+      <div class="info-filtro" id="info-periodo"></div>
+    </div>
     <div class="acoes">
       <div class="acoes-grupo">
         <button class="btn btn-soft-primary" onclick="carregarRelatorio()">Filtrar</button>
@@ -238,6 +249,7 @@
     <div class="rel-header">
       <h2>Prefeitura Municipal de Santa Branca</h2>
       <p>Relatório Geral de Atribuições de Aulas — <span id="data-rel"></span></p>
+      <p class="rel-periodo" id="rel-periodo" style="display:none"></p>
     </div>
 
     <div class="bloco-totais" id="tabela-totais">
@@ -318,18 +330,16 @@
   <div class="modal-rel-box">
     <div class="modal-rel-head"><h2 id="rel-titulo-modal">Relatório geral — análise dos resultados</h2><button class="btn btn-secondary" onclick="fecharRelatorioEscrito()">✕</button></div>
     <div class="modal-rel-body">
-      <div id="rel-bloco-geral">
-        <label for="rel-datas">Data(s) da atribuição (opcional — aparece na abertura do texto)</label>
-        <input id="rel-datas" placeholder="Ex.: 03 e 04 de dezembro de 2026" oninput="atualizarPreviewRelatorio()" style="margin-bottom:12px;">
+      <p class="rel-hint" id="rel-hint"></p>
+      <div class="rel-datas-linha">
+        <div><label for="rel-ini" id="rel-lbl-ini">Início</label><input type="date" id="rel-ini" oninput="aoMudarData('modal')"></div>
+        <div><label for="rel-fim">Fim (opcional — vazio = até hoje)</label><input type="date" id="rel-fim" oninput="aoMudarData('modal')"></div>
       </div>
-      <div id="rel-bloco-nova" style="display:none;">
-        <p class="rel-hint">Informe a data em que começou a nova atribuição. O relatório considera apenas o que foi registrado a partir dela: o que estava disponível, o que foi atribuído e o que continua sem professor. Respeita os filtros de escola, período e disciplina.</p>
-        <div class="rel-datas-linha">
-          <div><label for="rel-ini">Início da nova atribuição *</label><input type="date" id="rel-ini" oninput="atualizarPreviewRelatorio()"></div>
-          <div><label for="rel-fim">Fim (opcional — vazio = até hoje)</label><input type="date" id="rel-fim" oninput="atualizarPreviewRelatorio()"></div>
-        </div>
-        <label>Dias com atribuições registradas (clique para preencher; clique em outro dia para formar um intervalo)</label>
-        <div class="rel-dias" id="rel-dias"></div>
+      <label>Dias com atribuições registradas (clique para preencher; clique em outro dia para formar um intervalo)</label>
+      <div class="rel-dias" id="rel-dias"></div>
+      <div id="rel-bloco-geral">
+        <label for="rel-datas">Descrição da data em texto (opcional — usada só se nenhuma data for escolhida acima)</label>
+        <input id="rel-datas" placeholder="Ex.: 03 e 04 de dezembro de 2026" oninput="atualizarPreviewRelatorio()" style="margin-bottom:12px;">
       </div>
       <label for="rel-obs">Observações da comissão (opcional — entram no relatório antes das considerações finais)</label>
       <textarea id="rel-obs" rows="3" placeholder="Ex.: Encerrada a 1ª fase da atribuição; pendências serão tratadas na próxima reunião..." oninput="atualizarPreviewRelatorio()"></textarea>
@@ -366,6 +376,50 @@ function ordemPeriodo(p) { const s = (p || '').toLowerCase(); if (s.startsWith('
 
 const cache = { professores: [], escolas: [], disciplinas: [], ofertas: [], assignments: [] };
 const charts = {};
+Chart.defaults.animation = false; // desenha na hora (necessário para capturar os gráficos para o PDF)
+
+/* ===== Visão por data =====
+   Sem data: situação atual de toda a atribuição (comportamento original).
+   Com data: só entram as turmas que estavam disponíveis no início do período (sem professor ativo antes dele)
+   e só contam as atribuições registradas dentro do período. */
+let asgVisao = [];                                   // atribuições consideradas na visão atual
+let visaoAtual = { ativa: false, t0: 0, t1: Infinity };
+let visaoBase = false;                               // true = relatório de nova atribuição aberto (usa dados sem recorte)
+let tData = null;
+const tsA = (a) => (a.created_at ? new Date(a.created_at).getTime() : 0);
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dataIsoBR = (iso) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+const getS = () => ({ ini: $('f-ini').value, fim: $('f-fim').value });
+function setS(ini, fim) {                            // mantém os campos da página e do modal sempre iguais
+  ['f-ini', 'rel-ini'].forEach(id => { if ($(id).value !== ini) $(id).value = ini; });
+  ['f-fim', 'rel-fim'].forEach(id => { if ($(id).value !== fim) $(id).value = fim; });
+  marcarChipsDias();
+}
+function periodoVisao() { return visaoBase ? { ini: '', fim: '' } : getS(); }
+function aoMudarData(origem) {
+  if (origem === 'modal') setS($('rel-ini').value, $('rel-fim').value);
+  else setS($('f-ini').value, $('f-fim').value);
+  clearTimeout(tData);
+  tData = setTimeout(aplicarMudancaData, 250);
+}
+function aplicarMudancaData() {
+  clearTimeout(tData); tData = null;
+  if (!$('modal-rel').classList.contains('show')) { carregarRelatorio(); return; }
+  if (!visaoBase) { carregarRelatorio(); capturarGraficos(); }
+  atualizarPreviewRelatorio();
+}
+function atualizarFaixaPeriodo() {
+  const { ini, fim } = periodoVisao();
+  const fx = $('rel-periodo'), info = $('info-periodo');
+  if (visaoAtual.ativa) {
+    fx.textContent = fim ? (fim === ini ? `Atribuições de ${dataIsoBR(ini)}` : `Atribuições de ${dataIsoBR(ini)} a ${dataIsoBR(fim)}`) : `Atribuições a partir de ${dataIsoBR(ini)}`;
+    fx.style.display = '';
+    info.textContent = 'Exibindo apenas o período escolhido: turmas que estavam disponíveis no início dele e o que foi atribuído desde então.';
+  } else {
+    fx.style.display = 'none';
+    info.textContent = (fim && !ini) ? 'Informe também a data de início para aplicar o período.' : '';
+  }
+}
 let turmasPorProfessor = {};
 
 async function carregarDados() {
@@ -388,7 +442,7 @@ async function carregarDados() {
 }
 
 function estadoOferta(classDisciplineId) {
-  const daOferta = cache.assignments.filter(a => a.class_discipline_id === classDisciplineId);
+  const daOferta = asgVisao.filter(a => a.class_discipline_id === classDisciplineId);
   if (daOferta.length === 0) return { status: 'Disponível' };
   const ativo = daOferta.find(a => a.status === 'Ativo');
   if (ativo) return { status: 'Atribuída', assignment: ativo };
@@ -402,10 +456,21 @@ function carregarRelatorio() {
   const discId = $('f-disciplina').value || null;
   const profFiltro = $('f-professor').value.trim().toLowerCase() || null;
 
+  const { ini: pIni, fim: pFim } = periodoVisao();
+  if (pIni && pFim && pFim < pIni) { hideLoading(); return toast('A data final não pode ser anterior à data inicial'); }
+  visaoAtual = pIni
+    ? { ativa: true, t0: new Date(pIni + 'T00:00:00').getTime(), t1: pFim ? new Date(pFim + 'T23:59:59.999').getTime() : Infinity }
+    : { ativa: false, t0: 0, t1: Infinity };
+  asgVisao = visaoAtual.ativa ? cache.assignments.filter(a => tsA(a) <= visaoAtual.t1) : cache.assignments;
+
   let ofertas = cache.ofertas.slice();
   if (escolaId) ofertas = ofertas.filter(o => o.classes?.school_id === escolaId);
   if (periodo) ofertas = ofertas.filter(o => o.classes?.period === periodo);
   if (discId) ofertas = ofertas.filter(o => o.discipline_id === discId);
+  if (visaoAtual.ativa) {                      // fora do recorte: turmas que já tinham professor antes da data inicial
+    const jaAtribuidas = new Set(cache.assignments.filter(a => a.status === 'Ativo' && tsA(a) < visaoAtual.t0).map(a => a.class_discipline_id));
+    ofertas = ofertas.filter(o => !jaAtribuidas.has(o.id));
+  }
 
   let professores = cache.professores.filter(p => p.ativo !== false);
   if (discId) professores = professores.filter(p => p.discipline_id === discId);
@@ -424,7 +489,7 @@ function carregarRelatorio() {
   afastadosPorProfessor = calcularAfastamentos(professores, ofertaIds);
   // Professor que atribuiu turmas na Fase 1 e depois se afastou (PAA, AEE, outro cargo etc.)
   // continua contando como "atribuiu": ele só deixou as turmas, não ficou sem atribuição.
-  const profsComAtrib = new Set(cache.assignments.filter(a => a.status === 'Ativo' && ofertaIds.has(a.class_discipline_id)).map(a => a.teacher_id));
+  const profsComAtrib = new Set(asgVisao.filter(a => a.status === 'Ativo' && ofertaIds.has(a.class_discipline_id)).map(a => a.teacher_id));
   Object.keys(afastadosPorProfessor).forEach(id => profsComAtrib.add(id));
   const profsFiltradosIds = new Set(professores.map(p => p.id));
   const profsAtribuidos = [...profsComAtrib].filter(id => profsFiltradosIds.has(id)).length;
@@ -449,6 +514,7 @@ function carregarRelatorio() {
   renderGraficos({ turmasAtrib, turmasFalta, profsAtribuidos, profsSemAtribuir, professores, ofertasEstado });
   
   $('data-rel').textContent = new Date().toLocaleDateString('pt-BR');
+  atualizarFaixaPeriodo();
   hideLoading();
 }
 
@@ -493,7 +559,8 @@ function calcularAfastamentos(professores, ofertaIds) {
   const profIds = new Set(professores.map(p => p.id));
   const ofertaMap = new Map(cache.ofertas.map(o => [o.id, o]));
   const porProf = {};
-  cache.assignments.forEach(a => {
+  asgVisao.forEach(a => {
+    if (visaoAtual.ativa && tsA(a) < visaoAtual.t0) return; // com recorte, só quem atribuiu dentro do período
     if (!a.leave_reason || !['Deixou para Afastamento', 'Substituído'].includes(a.status)) return;
     if (!ofertaIds.has(a.class_discipline_id) || !profIds.has(a.teacher_id)) return;
     const estado = estadoOferta(a.class_discipline_id);
@@ -813,7 +880,8 @@ function exportarExcel() {
       XLSX.utils.book_append_sheet(wb, planilha(linhasFalta), 'Faltantes');
     }
 
-    XLSX.writeFile(wb, `Relatorio_${new Date().toISOString().slice(0,10)}.xlsx`);
+    const pv = periodoVisao();
+    XLSX.writeFile(wb, `Relatorio_${visaoAtual.ativa ? pv.ini + '_a_' + (pv.fim || new Date().toISOString().slice(0,10)) : new Date().toISOString().slice(0,10)}.xlsx`);
     toast('Excel gerado com sucesso!');
   } catch (e) {
     console.error(e);
@@ -878,11 +946,13 @@ function montarBlocosRelatorio(obs) {
 
   /* ---- 1. Visão geral ---- */
   h('Visão geral do processo');
+  if (relEscrito.ini) p(`Recorte por data: este relatório considera apenas as atribuições registradas ${periodoNova().frase} e as turmas que estavam disponíveis para atribuição no início desse período. Turmas que já tinham professor antes dessa data não entram na análise.`);
   if (!ofertasEstado.length) {
     p('Não há turmas ofertadas para os filtros selecionados, portanto não foi possível analisar o andamento da atribuição.');
   } else {
     const datasAtrib = (relEscrito.datas || '').trim();
-    const abertura = datasAtrib ? `O processo de atribuição de aulas, realizado em ${datasAtrib}, encontra-se ${faseProcesso(pctTurmas)}.` : `De acordo com os registros do sistema, o processo de atribuição de aulas encontra-se ${faseProcesso(pctTurmas)}.`;
+    const quando = relEscrito.ini ? `realizado ${periodoNova().frase}` : (datasAtrib ? `realizado em ${datasAtrib}` : '');
+    const abertura = quando ? `O processo de atribuição de aulas, ${quando}, encontra-se ${faseProcesso(pctTurmas)}.` : `De acordo com os registros do sistema, o processo de atribuição de aulas encontra-se ${faseProcesso(pctTurmas)}.`;
     p(`${abertura} Das ${fmtN(ofertasEstado.length)} turmas ofertadas, ${fmtN(atrib.length)} (${fmtPct(atrib.length, ofertasEstado.length)}) já possuem professor, o que corresponde a ${fmtN(aulasAtrib)} das ${fmtN(aulasTotal)} aulas disponíveis (${fmtPct(aulasAtrib, aulasTotal)}). ` +
       (pend.length ? `Permanecem ${fmtN(pend.length)} ${plural(pend.length, 'turma sem professor', 'turmas sem professor')}, somando ${fmtN(aulasPend)} ${plural(aulasPend, 'aula', 'aulas')}.` : 'Todas as turmas ofertadas foram atribuídas.'));
   }
@@ -1022,8 +1092,6 @@ function montarBlocosRelatorio(obs) {
 }
 
 /* ===================== RELATÓRIO DE NOVA ATRIBUIÇÃO ===================== */
-const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const dataIsoBR = (iso) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
 function periodoNova() {
   const { ini, fim } = relEscrito;
   if (!ini) return { curto: '', frase: '' };
@@ -1034,7 +1102,7 @@ function periodoNova() {
 function tituloRelatorio() { return relEscrito.modo === 'nova' ? 'RELATÓRIO DE NOVA ATRIBUIÇÃO DE AULAS' : 'RELATÓRIO DE ANÁLISE DA ATRIBUIÇÃO DE AULAS'; }
 function subtituloFiltros() {
   let t = descricaoFiltros();
-  if (relEscrito.modo === 'nova' && relEscrito.ini) t += '\nPeríodo analisado: ' + periodoNova().curto + '.';
+  if (relEscrito.ini && !(relEscrito.fim && relEscrito.fim < relEscrito.ini)) t += '\nPeríodo analisado: ' + periodoNova().curto + '.';
   return t;
 }
 function blocosDoRelatorio() { return relEscrito.modo === 'nova' ? montarBlocosNova(relEscrito.obs) : montarBlocosRelatorio(relEscrito.obs); }
@@ -1047,25 +1115,28 @@ function diasComAtribuicoes() {
 }
 function montarChipsDias() {
   const dias = diasComAtribuicoes();
-  $('rel-dias').innerHTML = dias.length
-    ? dias.map(d => `<button type="button" class="chip-dia" data-d="${d.k}" onclick="clicarDiaNova('${d.k}')">${dataIsoBR(d.k).slice(0, 5)} · ${d.n}</button>`).join('')
+  const html = (origem) => dias.length
+    ? dias.map(d => `<button type="button" class="chip-dia" data-d="${d.k}" onclick="clicarDia('${d.k}', '${origem}')">${dataIsoBR(d.k).slice(0, 5)} · ${d.n}</button>`).join('')
     : '<span class="hint">Nenhuma atribuição registrada.</span>';
+  if ($('rel-dias')) $('rel-dias').innerHTML = html('modal');
+  if ($('f-dias')) $('f-dias').innerHTML = html('pagina');
   marcarChipsDias();
 }
 function marcarChipsDias() {
-  const ini = $('rel-ini').value, fim = $('rel-fim').value;
-  document.querySelectorAll('#rel-dias .chip-dia').forEach(b => {
+  const { ini, fim } = getS();
+  document.querySelectorAll('.chip-dia').forEach(b => {
     const k = b.dataset.d;
     b.classList.toggle('sel', !!ini && k >= ini && (!fim || k <= fim));
   });
 }
-function clicarDiaNova(k) {
-  let ini = $('rel-ini').value, fim = $('rel-fim').value;
+function clicarDia(k, origem) {
+  let { ini, fim } = getS();
   if (!ini || (fim && ini !== fim)) { ini = k; fim = k; }          // 1º clique (ou recomeçar): só este dia
   else if (k < ini) { fim = ini; ini = k; } else { fim = k; }       // 2º clique: estende o intervalo
-  $('rel-ini').value = ini; $('rel-fim').value = fim;
-  atualizarPreviewRelatorio();
+  setS(ini, fim);
+  aoMudarData(origem);
 }
+function sincronizarPeriodoRel() { const s_ = getS(); relEscrito.ini = s_.ini; relEscrito.fim = s_.fim; }
 
 function montarBlocosNova(obs) {
   const B = [];
@@ -1237,14 +1308,11 @@ function cabecalhoRelatorioHtml() {
 function atualizarPreviewRelatorio() {
   relEscrito.obs = $('rel-obs').value;
   relEscrito.datas = $('rel-datas').value;
-  if (relEscrito.modo === 'nova') {
-    relEscrito.ini = $('rel-ini').value; relEscrito.fim = $('rel-fim').value;
-    marcarChipsDias();
-    if (!relEscrito.ini) {
-      $('rel-preview').innerHTML = cabecalhoRelatorioHtml() + '<p style="text-align:center;color:#6b7280;padding:30px 0;">Informe a data de início da nova atribuição (ou clique em um dos dias acima) para ver o relatório.</p>';
-      return;
-    }
-  }
+  sincronizarPeriodoRel();
+  marcarChipsDias();
+  const aviso = (t) => { $('rel-preview').innerHTML = cabecalhoRelatorioHtml() + `<p style="text-align:center;color:#6b7280;padding:30px 0;">${t}</p>`; };
+  if (relEscrito.ini && relEscrito.fim && relEscrito.fim < relEscrito.ini) return aviso('A data final não pode ser anterior à data inicial.');
+  if (relEscrito.modo === 'nova' && !relEscrito.ini) return aviso('Informe a data de início da nova atribuição (ou clique em um dos dias acima) para ver o relatório.');
   $('rel-preview').innerHTML = cabecalhoRelatorioHtml() + blocosParaHtml(blocosDoRelatorio());
 }
 
@@ -1279,33 +1347,38 @@ function capturarGraficos() {
 
 const sigAssign = (l) => l.length + '|' + l.map(a => a.id + ':' + a.status + ':' + a.teacher_id).sort().join(',');
 async function abrirRelatorioEscrito(modo = 'geral') {
-  if (!ctxRel.ofertasEstado.length && !ctxRel.professores.length) return toast('Não há dados para gerar o relatório');
+  if (!cache.professores.length && !cache.ofertas.length) return toast('Não há dados para gerar o relatório');
   relEscrito.modo = modo;
+  visaoBase = modo === 'nova';   // nova atribuição faz o próprio recorte; o geral usa a data escolhida
   showLoading();
   try {
     // Busca as atribuições mais recentes: se alguém atribuiu em outra aba/computador, o relatório já sai atualizado
     try {
       const { data } = await supabaseClient.from('assignments').select('*');
-      if (data && sigAssign(data) !== sigAssign(cache.assignments)) {
-        cache.assignments = data;
-        carregarRelatorio();
-        await new Promise(res => setTimeout(res, 1200)); // espera a animação dos gráficos terminar
-      }
+      if (data) cache.assignments = data;
     } catch (e) { /* segue com os dados já carregados */ }
+    carregarRelatorio();
     await carregarConfigRelatorio();
     if (modo === 'geral') capturarGraficos();
   } finally { hideLoading(); }
   const nova = modo === 'nova';
   $('rel-titulo-modal').textContent = nova ? 'Relatório de nova atribuição' : 'Relatório geral — análise dos resultados';
-  $('rel-bloco-nova').style.display = nova ? 'block' : 'none';
+  $('rel-lbl-ini').textContent = nova ? 'Início da nova atribuição *' : 'Início (opcional — vazio = toda a atribuição)';
+  $('rel-hint').textContent = nova
+    ? 'Informe a data em que começou a nova atribuição. O relatório considera apenas o que foi registrado a partir dela: o que estava disponível, o que foi atribuído e o que continua sem professor. Respeita os filtros de escola, período e disciplina.'
+    : 'Opcional. Escolha a data (ou um intervalo) para analisar apenas a atribuição feita nesse período: o relatório considera as turmas que estavam disponíveis no início dele e o que foi atribuído desde então. Sem data, o relatório cobre toda a atribuição. Respeita os filtros de escola, período e disciplina.';
   $('rel-bloco-geral').style.display = nova ? 'none' : 'block';
   $('rel-obs').value = relEscrito.obs || '';
   $('rel-datas').value = relEscrito.datas || '';
-  if (nova) { $('rel-ini').value = relEscrito.ini || ''; $('rel-fim').value = relEscrito.fim || ''; montarChipsDias(); }
+  setS(getS().ini, getS().fim);
+  montarChipsDias();
   atualizarPreviewRelatorio();
   $('modal-rel').classList.add('show');
 }
-function fecharRelatorioEscrito() { $('modal-rel').classList.remove('show'); }
+function fecharRelatorioEscrito() {
+  $('modal-rel').classList.remove('show');
+  if (visaoBase) { visaoBase = false; carregarRelatorio(); }   // volta a tela ao recorte escolhido na página
+}
 
 /* ---------- PDF ---------- */
 function S(s) { // mantém só caracteres que a fonte padrão do PDF suporta
@@ -1313,11 +1386,10 @@ function S(s) { // mantém só caracteres que a fonte padrão do PDF suporta
 }
 function baixarPdfRelatorio() {
   if (!window.jspdf) return toast('Biblioteca de PDF não carregou. Verifique a conexão.');
-  if (relEscrito.modo === 'nova') {
-    relEscrito.ini = $('rel-ini').value; relEscrito.fim = $('rel-fim').value;
-    if (!relEscrito.ini) return toast('Informe a data de início da nova atribuição');
-    if (relEscrito.fim && relEscrito.fim < relEscrito.ini) return toast('A data final não pode ser anterior à data inicial');
-  }
+  if (tData !== null) aplicarMudancaData();   // garante que dados e gráficos refletem a data escolhida
+  sincronizarPeriodoRel();
+  if (relEscrito.fim && relEscrito.fim < relEscrito.ini) return toast('A data final não pode ser anterior à data inicial');
+  if (relEscrito.modo === 'nova' && !relEscrito.ini) return toast('Informe a data de início da nova atribuição');
   showLoading();
   setTimeout(() => {
     try {
@@ -1416,7 +1488,9 @@ function baixarPdfRelatorio() {
         doc.text(S((cfg.prefeitura || 'Prefeitura Municipal de Santa Branca') + ' - ' + (relEscrito.modo === 'nova' ? 'Relatório de Nova Atribuição' : 'Análise da Atribuição de Aulas')), M, H - 8.5);
         doc.text(`Página ${i} de ${total}`, W - M, H - 8.5, { align: 'right' });
       }
-      doc.save(`${relEscrito.modo === 'nova' ? 'Relatorio_Nova_Atribuicao' : 'Relatorio_Analise'}_${new Date().toISOString().slice(0, 10)}.pdf`);
+      const hojeIso = new Date().toISOString().slice(0, 10);
+      const sufixo = relEscrito.ini ? `${relEscrito.ini}_a_${relEscrito.fim || hojeIso}` : hojeIso;
+      doc.save(`${relEscrito.modo === 'nova' ? 'Relatorio_Nova_Atribuicao' : 'Relatorio_Analise'}_${sufixo}.pdf`);
       toast('PDF gerado com sucesso!');
     } catch (e) {
       console.error(e);
@@ -1432,6 +1506,7 @@ function limparFiltros() {
   $('f-disciplina').tomselect.clear();
   $('f-periodo').value = ''; $('f-professor').value = '';
   situacaoFiltro = 'todos';
+  setS('', '');
   carregarRelatorio();
 }
 
@@ -1447,6 +1522,7 @@ ajustarAlturaHeader();
   if (!session) return;
   $('logout').onclick = (e) => { e.preventDefault(); logout(); };
   await carregarDados();
+  montarChipsDias();
   carregarRelatorio();
 })();
 </script>
