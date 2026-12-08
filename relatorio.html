@@ -456,17 +456,11 @@ async function carregarDados() {
   new TomSelect('#f-disciplina', { create: false, sortField: 'text' });
 }
 
-/* ===================== Estado de uma oferta (inclui pendência de substituição) =====================
-   - 'Atribuída'               → há um professor ativo agora.
-   - 'Disponível para Subst.'  → houve professor ativo, ele saiu (deixou para afastamento/foi substituído) e ninguém assumiu.
-   - 'Disponível'              → nunca teve professor (ou a atribuição nunca foi feita).
-*/
 function estadoOferta(classDisciplineId) {
   const daOferta = asgVisao.filter(a => a.class_discipline_id === classDisciplineId);
   if (daOferta.length === 0) return { status: 'Disponível' };
   const ativo = daOferta.find(a => a.status === 'Ativo');
   if (ativo) return { status: 'Atribuída', assignment: ativo };
-  // Sem ativo: verifica se já teve professor (foi deixada/afastada) para distinguir "substituição"
   const deixou = daOferta.some(a => a.status === 'Deixou para Afastamento' || a.status === 'Substituído');
   if (deixou) {
     const antigo = daOferta.slice().sort((a, b) => tsA(b) - tsA(a))[0];
@@ -475,9 +469,6 @@ function estadoOferta(classDisciplineId) {
   return { status: 'Disponível' };
 }
 
-/* ===================== Contagem de turmas físicas =====================
-   Agrupa as ofertas por classes.id. Uma turma é "atribuída" se ao menos uma oferta dela
-   estiver com professor ativo. */
 function resumoTurmasFisicas(ofertasEstado) {
   const porTurma = new Map();
   ofertasEstado.forEach(o => {
@@ -522,12 +513,10 @@ function carregarRelatorio() {
 
   const ofertasEstado = ofertas.map(o => ({ ...o, estado: estadoOferta(o.id) }));
 
-  // ===== Totais de AULAS (por oferta, como sempre foi) =====
   const aulasTotal = ofertasEstado.reduce((s, o) => s + (o.lesson_count || 0), 0);
   const aulasAtrib = ofertasEstado.filter(o => o.estado.status === 'Atribuída').reduce((s, o) => s + (o.lesson_count || 0), 0);
   const aulasSobra = aulasTotal - aulasAtrib;
 
-  // ===== Totais de TURMAS FÍSICAS (agrupadas por classes.id) =====
   const resumoTurmas = resumoTurmasFisicas(ofertasEstado);
   const turmasTotal = resumoTurmas.total;
   const turmasAtrib = resumoTurmas.atribuidas;
@@ -542,14 +531,12 @@ function carregarRelatorio() {
   const profsSemAtribuir = professores.length - profsAtribuidos;
 
   const escolasFiltradas = escolaId ? cache.escolas.filter(e => e.id === escolaId) : cache.escolas;
-  // Escola "com turmas atribuídas" / "com turmas faltando" agora olha por turma física
   const escolasPorTurma = {};
   resumoTurmas.porTurma.forEach(t => {
     const sid = t.ofertas[0]?.classes?.school_id;
     if (!sid) return;
     if (!escolasPorTurma[sid]) escolasPorTurma[sid] = { temAtrib: false, temPend: false };
     if (t.temAtrib) escolasPorTurma[sid].temAtrib = true;
-    // Turma pendente = tem ao menos uma oferta sem professor (Disponível ou Substituição)
     if (t.ofertas.some(o => o.estado.status !== 'Atribuída')) escolasPorTurma[sid].temPend = true;
   });
   const escolasComAtrib = Object.values(escolasPorTurma).filter(e => e.temAtrib).length;
@@ -665,7 +652,6 @@ function toggleAfastado(teacherId, row) {
   row.classList.toggle('expanded', aberto);
 }
 
-/* Andamento por escola agora conta TURMAS FÍSICAS (uma por classes.id) */
 function renderAndamento(ofertasEstado, resumoTurmas) {
   const porEscola = {};
   resumoTurmas.porTurma.forEach(t => {
@@ -848,14 +834,6 @@ function renderEscolaSede(professores) {
   $('lista-escola-sede').innerHTML = html;
 }
 
-/* ===================== TURMAS COM PENDÊNCIAS (por turma física) =====================
-   Cada linha da tabela é um par (turma, disciplina) — ou seja, uma oferta.
-   Só aparecem turmas que tenham ao menos uma oferta NÃO atribuída.
-   Colunas:
-     - Turma, Período, Disciplina, Aulas
-     - Situação: 'Atribuída' | 'Disponível' | 'Disponível para Atribuir em Substituição'
-     - Professor (nome, quando atribuída; '-' caso contrário)
-*/
 function renderTurmasFaltantes(ofertasEstado) {
   dadosFaltantes = [];
   const porTurma = new Map();
@@ -865,11 +843,9 @@ function renderTurmasFaltantes(ofertasEstado) {
     if (!porTurma.has(cid)) porTurma.set(cid, { turma: o.classes, ofertas: [] });
     porTurma.get(cid).ofertas.push(o);
   });
-  // Só exibe turmas com pelo menos uma oferta pendente
   const turmasComPend = [...porTurma.values()].filter(t => t.ofertas.some(o => o.estado.status !== 'Atribuída'));
   if (turmasComPend.length === 0) { $('lista-faltantes').innerHTML = '<div class="empty">Todas as turmas filtradas estão totalmente atribuídas. 🎉</div>'; return; }
 
-  // Agrupa por escola
   const porEscola = {};
   turmasComPend.forEach(t => {
     const sid = t.turma?.school_id || t.ofertas[0]?.classes?.school_id;
@@ -888,25 +864,19 @@ function renderTurmasFaltantes(ofertasEstado) {
       const pa = ordemPeriodo(a.turma?.period); const pb = ordemPeriodo(b.turma?.period);
       if (pa !== pb) return pa - pb; return (a.turma?.name || '').localeCompare(b.turma?.name || '');
     });
-    // Totais por escola
     let aulasFalta = 0;
     const turmasDistintas = turmas.length;
     const ofertasPend = turmas.reduce((s, t) => s + t.ofertas.filter(o => o.estado.status !== 'Atribuída').length, 0);
     const ofertasSubst = turmas.reduce((s, t) => s + t.ofertas.filter(o => o.estado.status === 'Disponível para Substituição').length, 0);
     turmas.forEach(t => t.ofertas.forEach(o => { if (o.estado.status !== 'Atribuída') aulasFalta += o.lesson_count || 0; }));
 
-    dadosFaltantes.push({
-      escolaNome: `${nomeCurto(escola?.name, escola?.short_name)} — ${escola?.name || ''}`,
-      turmas,
-    });
+    dadosFaltantes.push({ escolaNome: `${nomeCurto(escola?.name, escola?.short_name)} — ${escola?.name || ''}`, turmas });
 
-    // Linhas: agrupadas por turma, com todas as ofertas (atribuídas e pendentes) para dar contexto
     const linhas = turmas.map(t => {
       const ofertasOrd = t.ofertas.slice().sort((a, b) => (a.disciplines?.name || '').localeCompare(b.disciplines?.name || '', 'pt-BR'));
       return ofertasOrd.map((o, idx) => {
         const st = o.estado.status;
-        let badge = '';
-        let profNome = '—';
+        let badge = ''; let profNome = '—';
         if (st === 'Atribuída') {
           badge = '<span class="badge badge-ok">Atribuída</span>';
           const prof = cache.professores.find(p => p.id === o.estado.assignment.teacher_id);
@@ -916,7 +886,6 @@ function renderTurmasFaltantes(ofertasEstado) {
         } else {
           badge = '<span class="badge badge-falta">Disponível</span>';
         }
-        // Primeira linha da turma carrega o nome da turma e o período (rowspan visual via borda superior)
         const mostraTurma = idx === 0;
         return `<tr class="${mostraTurma ? 'turma-linha' : ''}">
           <td>${mostraTurma ? esc(t.turma?.name || '—') : ''}</td>
@@ -1019,8 +988,7 @@ function exportarExcel() {
       dadosFaltantes.forEach(g => g.turmas.forEach(t => {
         t.ofertas.forEach(o => {
           const st = o.estado.status;
-          let situacao = 'Disponível';
-          let profNome = '';
+          let situacao = 'Disponível'; let profNome = '';
           if (st === 'Atribuída') { situacao = 'Atribuída'; const pf = cache.professores.find(p => p.id === o.estado.assignment.teacher_id); profNome = pf?.full_name || ''; }
           else if (st === 'Disponível para Substituição') { situacao = 'Disponível para Atribuir em Substituição'; }
           linhasFalta.push([g.escolaNome, t.turma?.name || '', t.turma?.period || '', o.disciplines?.name || '', o.lesson_count, situacao, profNome]);
@@ -1089,7 +1057,6 @@ function montarBlocosRelatorio(obs) {
   const profAtrib = sits.filter(x => x.s.atrib).length;
   const semAtrib = sits.filter(x => !x.s.atrib).map(x => x.pr);
   const afastados = professores.filter(pr => afastadosPorProfessor[pr.id]);
-  // Percentual de turmas físicas com pelo menos 1 atribuição
   const pctTurmas = resumoTurmas.total ? resumoTurmas.atribuidas * 100 / resumoTurmas.total : 0;
   const escolasPend = dadosAndamento.filter(e => e.total - e.atrib > 0);
 
@@ -1102,7 +1069,7 @@ function montarBlocosRelatorio(obs) {
     const quando = relEscrito.ini ? `realizado ${periodoNova().frase}` : (datasAtrib ? `realizado em ${datasAtrib}` : '');
     const abertura = quando ? `O processo de atribuição de aulas, ${quando}, encontra-se ${faseProcesso(pctTurmas)}.` : `De acordo com os registros do sistema, o processo de atribuição de aulas encontra-se ${faseProcesso(pctTurmas)}.`;
     p(`${abertura} Das ${fmtN(resumoTurmas.total)} turmas ofertadas, ${fmtN(resumoTurmas.atribuidas)} (${fmtPct(resumoTurmas.atribuidas, resumoTurmas.total)}) já possuem ao menos uma disciplina com professor, o que corresponde a ${fmtN(aulasAtrib)} das ${fmtN(aulasTotal)} aulas disponíveis (${fmtPct(aulasAtrib, aulasTotal)}). ` +
-      (pend.length ? `Permanecem ${fmtN(pend.length)} ${plural(pend.length, 'oferta sem professor', 'ofertas sem professor')}${pendSubst.length ? `, sendo ${fmtN(pendSubst.length)} em condição de substituição (o professor anterior deixou a turma e ninguém assumiu ainda)` : ''}, somando ${fmtN(aulasPend)} ${plural(aulasPend, 'aula', 'aulas')}.` : 'Todas as ofertas foram atribuídas.'));
+      (pend.length ? `Permanecem ${fmtN(pend.length)} ${plural(pend.length, 'oferta sem professor', 'ofertas sem professor')}${pendSubst.length ? `, sendo ${fmtN(pendSubst.length)} em condição de substituição` : ''}, somando ${fmtN(aulasPend)} ${plural(aulasPend, 'aula', 'aulas')}.` : 'Todas as ofertas foram atribuídas.'));
   }
   p(`Entre os ${fmtN(nProf)} professores ativos considerados, ${fmtN(profAtrib)} (${fmtPct(profAtrib, nProf)}) atribuíram aulas e ${fmtN(semAtrib.length)} (${fmtPct(semAtrib.length, nProf)}) ${plural(semAtrib.length, 'ainda não realizou atribuição', 'ainda não realizaram atribuição')}.` +
     (afastados.length ? ` Dos que atribuíram, ${fmtN(afastados.length)} ${plural(afastados.length, 'professor deixou', 'professores deixaram')} turmas posteriormente por afastamento.` : ''));
@@ -1417,6 +1384,215 @@ function montarBlocosNova(obs) {
   ul(pontos);
   p('Este relatório foi gerado automaticamente a partir dos dados registrados no sistema e considera exclusivamente as atribuições realizadas no período indicado.');
   return B;
+}
+
+/* ===================== PREVIEW HTML DO RELATÓRIO ===================== */
+function blocosParaHTML(blocos) {
+  return blocos.map(b => {
+    if (b.t === 'h') return `<h3>${esc(b.text)}</h3>`;
+    if (b.t === 'p') return `<p>${esc(b.text)}</p>`;
+    if (b.t === 'ul') return `<ul>${b.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
+    if (b.t === 'table') {
+      const head = b.head.map(h => `<th>${esc(h)}</th>`).join('');
+      const rows = b.rows.map(r => `<tr>${r.map((c, i) => `<td class="${(b.center || []).includes(i) ? 'center' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('');
+      return `<div class="rp-scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    if (b.t === 'imgs') return `<div class="rp-imgs">${b.items.map(src => `<img src="${src}" alt="">`).join('')}</div>`;
+    return '';
+  }).join('');
+}
+
+function atualizarPreviewRelatorio() {
+  if (!$('rel-preview')) return;
+  relEscrito.obs = $('rel-obs')?.value || '';
+  relEscrito.datas = $('rel-datas')?.value || '';
+  sincronizarPeriodoRel();
+
+  const blocos = blocosDoRelatorio();
+  const filtros = subtituloFiltros();
+  const titulo = tituloRelatorio();
+  const dataHoje = new Date().toLocaleDateString('pt-BR');
+  const cab = `<div class="rp-cab"><div><strong>Prefeitura Municipal de Santa Branca</strong><br><span>Secretaria Municipal de Educação</span></div></div>`;
+  const sub = `<div class="rp-titulo">${esc(titulo)}</div><div class="rp-sub">${esc(filtros).replace(/\n/g, '<br>')}<br>Emitido em ${esc(dataHoje)}</div>`;
+  $('rel-preview').innerHTML = cab + sub + blocosParaHTML(blocos);
+}
+
+/* Captura os gráficos como PNG (dataURL) para uso no PDF */
+function capturarGraficos() {
+  const mapa = { turmas: 'chart-turmas', professores: 'chart-professores', topProf: 'chart-top-prof', porEscola: 'chart-por-escola' };
+  relEscrito.graficos = {};
+  Object.entries(mapa).forEach(([k, id]) => {
+    const cv = $(id);
+    if (!cv) return;
+    try { relEscrito.graficos[k] = cv.toDataURL('image/png'); } catch (e) { /* ignore */ }
+  });
+}
+
+/* ===================== ABRIR / FECHAR MODAL ===================== */
+function abrirRelatorioEscrito(modo) {
+  relEscrito.modo = modo || 'geral';
+  visaoBase = (relEscrito.modo === 'nova');  // "nova" usa dados completos sem recorte da página
+  const titulo = relEscrito.modo === 'nova' ? 'Relatório de nova atribuição — análise dos resultados' : 'Relatório geral — análise dos resultados';
+  $('rel-titulo-modal').textContent = titulo;
+  $('rel-hint').textContent = relEscrito.modo === 'nova'
+    ? 'Escolha o período da nova atribuição (obrigatório). O relatório analisa apenas as atribuições registradas nesse intervalo.'
+    : 'Escolha opcionalmente um período para o relatório escrito. Sem data, o relatório reflete a situação atual completa.';
+  $('rel-bloco-geral').style.display = relEscrito.modo === 'nova' ? 'none' : '';
+  $('rel-lbl-ini').textContent = relEscrito.modo === 'nova' ? 'Início da nova atribuição' : 'Início (opcional)';
+  $('rel-obs').value = '';
+  $('rel-datas').value = '';
+  // Pré-preenche com o período atual da página
+  $('rel-ini').value = $('f-ini').value || '';
+  $('rel-fim').value = $('f-fim').value || '';
+  sincronizarPeriodoRel();
+
+  $('modal-rel').classList.add('show');
+  // Depois de exibir o modal, captura os gráficos e gera a pré-visualização
+  requestAnimationFrame(() => {
+    capturarGraficos();
+    atualizarPreviewRelatorio();
+  });
+}
+function fecharRelatorioEscrito() {
+  $('modal-rel').classList.remove('show');
+  visaoBase = false;
+}
+
+/* ===================== GERAR PDF ===================== */
+function baixarPdfRelatorio() {
+  try {
+    const { jsPDF } = window.jspdf;
+    if (!jsPDF) { toast('Biblioteca PDF não carregada.'); return; }
+    const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+
+    relEscrito.obs = $('rel-obs')?.value || '';
+    relEscrito.datas = $('rel-datas')?.value || '';
+    sincronizarPeriodoRel();
+    const blocos = blocosDoRelatorio();
+    const filtros = subtituloFiltros();
+    const titulo = tituloRelatorio();
+    const dataHoje = new Date().toLocaleDateString('pt-BR');
+
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const ml = 15, mr = 15, mt = 18, mb = 18;
+    const usable = pageW - ml - mr;
+    let y = mt;
+
+    // Cabeçalho
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(30, 64, 175);
+    doc.text('Prefeitura Municipal de Santa Branca', pageW / 2, y, { align: 'center' }); y += 5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(107, 114, 128);
+    doc.text('Secretaria Municipal de Educação', pageW / 2, y, { align: 'center' }); y += 7;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(17, 24, 39);
+    doc.text(titulo, pageW / 2, y, { align: 'center' }); y += 5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(107, 114, 128);
+    const filtrosLinhas = doc.splitTextToSize(filtros + '  •  Emitido em ' + dataHoje, usable);
+    filtrosLinhas.forEach(l => { doc.text(l, pageW / 2, y, { align: 'center' }); y += 4; });
+    y += 3;
+    doc.setDrawColor(37, 99, 235); doc.setLineWidth(0.4); doc.line(ml, y, pageW - mr, y); y += 6;
+
+    const escreverTitulo = (txt) => {
+      if (y > pageH - mb - 15) { doc.addPage(); y = mt; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30, 64, 175);
+      doc.text(txt, ml, y); y += 2;
+      doc.setDrawColor(229, 231, 235); doc.setLineWidth(0.2); doc.line(ml, y, pageW - mr, y); y += 5;
+    };
+
+    const escreverParagrafo = (txt) => {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(31, 41, 55);
+      const linhas = doc.splitTextToSize(txt, usable);
+      linhas.forEach(l => {
+        if (y > pageH - mb) { doc.addPage(); y = mt; }
+        doc.text(l, ml, y); y += 4.5;
+      });
+      y += 1.5;
+    };
+
+    const escreverLista = (items) => {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(31, 41, 55);
+      items.forEach(it => {
+        const linhas = doc.splitTextToSize('• ' + it, usable - 2);
+        linhas.forEach((l, idx) => {
+          if (y > pageH - mb) { doc.addPage(); y = mt; }
+          doc.text(l, ml + (idx ? 3 : 0), y); y += 4.5;
+        });
+      });
+      y += 1.5;
+    };
+
+    const escreverTabela = (bloco) => {
+      const head = [bloco.head];
+      const body = bloco.rows;
+      doc.autoTable({
+        startY: y,
+        head, body,
+        margin: { left: ml, right: mr },
+        styles: { fontSize: 8.5, cellPadding: 2, overflow: 'linebreak' },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [249, 250, 251] },
+        columnStyles: (bloco.center || []).reduce((acc, i) => { acc[i] = { halign: 'center' }; return acc; }, {}),
+        didDrawPage: () => {}
+      });
+      y = doc.lastAutoTable.finalY + 6;
+    };
+
+    const escreverImgs = (imgs) => {
+      // 2 por linha, mantendo proporção
+      const cols = 2;
+      const gap = 4;
+      const larg = (usable - gap) / cols;
+      const altMax = 60;
+      let linhaY = y;
+      imgs.forEach((src, i) => {
+        const col = i % cols;
+        if (col === 0 && i > 0) { linhaY += altMax + gap; }
+        if (linhaY > pageH - mb - altMax) { doc.addPage(); linhaY = mt; }
+        try {
+          const img = new Image();
+          img.src = src;
+          // jspdf pode precisar do tamanho real; usamos largura fixa e altura proporcional
+          const prop = img.naturalHeight / img.naturalWidth || 0.6;
+          const h = Math.min(altMax, larg * prop);
+          doc.addImage(src, 'PNG', ml + col * (larg + gap), linhaY, larg, h, undefined, 'FAST');
+        } catch (e) { /* ignore */ }
+      });
+      y = linhaY + altMax + 4;
+    };
+
+    blocos.forEach(b => {
+      if (b.t === 'h') escreverTitulo(b.text);
+      else if (b.t === 'p') escreverParagrafo(b.text);
+      else if (b.t === 'ul') escreverLista(b.items);
+      else if (b.t === 'table') escreverTabela(b);
+      else if (b.t === 'imgs') escreverImgs(b.items);
+    });
+
+    // Rodapé com numeração
+    const total = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= total; i++) {
+      doc.setPage(i);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(156, 163, 175);
+      doc.text(`Página ${i} de ${total}`, pageW - mr, pageH - 8, { align: 'right' });
+    }
+
+    const nome = (relEscrito.modo === 'nova' ? 'Relatorio_Nova_Atribuicao_' : 'Relatorio_Atribuicao_') + new Date().toISOString().slice(0, 10) + '.pdf';
+    doc.save(nome);
+    toast('PDF gerado com sucesso!');
+  } catch (e) {
+    console.error(e);
+    toast('Erro ao gerar PDF: ' + (e.message || e));
+  }
+}
+
+/* ===================== LIMPAR FILTROS ===================== */
+function limparFiltros() {
+  if (window.tomSelectEscola) window.tomSelectEscola.clear();
+  if (window.tomSelectDisciplina) window.tomSelectDisciplina.clear();
+  $('f-escola').value = ''; $('f-disciplina').value = ''; $('f-periodo').value = ''; $('f-professor').value = '';
+  $('f-ini').value = ''; $('f-fim').value = ''; $('rel-ini').value = ''; $('rel-fim').value = '';
+  marcarChipsDias();
+  carregarRelatorio();
 }
 
 /* ===================== INICIALIZAÇÃO ===================== */
