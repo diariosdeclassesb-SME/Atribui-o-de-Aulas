@@ -374,6 +374,7 @@
     </div>
     <div class="modal-rel-foot">
       <button class="btn btn-secondary" onclick="fecharRelatorioEscrito()">Fechar</button>
+      <button class="btn btn-secondary" onclick="imprimirPdfRelatorio()">🖨 Imprimir</button>
       <button class="btn btn-pdf" onclick="baixarPdfRelatorio()">⬇ Baixar PDF</button>
     </div>
   </div>
@@ -1473,10 +1474,9 @@ function fecharRelatorioEscrito() {
 }
 
 /* ===================== GERAR PDF ===================== */
-function baixarPdfRelatorio() {
-  try {
+function gerarPdfRelatorio() {
     const { jsPDF } = window.jspdf;
-    if (!jsPDF) { toast('Biblioteca PDF não carregada.'); return; }
+    if (!jsPDF) { toast('Biblioteca PDF não carregada.'); return null; }
     const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
 
     relEscrito.obs = $('rel-obs')?.value || '';
@@ -1589,11 +1589,59 @@ function baixarPdfRelatorio() {
     }
 
     const nome = (relEscrito.modo === 'nova' ? 'Relatorio_Nova_Atribuicao_' : 'Relatorio_Atribuicao_') + new Date().toISOString().slice(0, 10) + '.pdf';
-    doc.save(nome);
+    return { doc, nome };
+}
+
+/* Baixar: gera o PDF e salva o arquivo */
+function baixarPdfRelatorio() {
+  try {
+    const r = gerarPdfRelatorio();
+    if (!r) return;
+    r.doc.save(r.nome);
     toast('PDF gerado com sucesso!');
   } catch (e) {
     console.error(e);
     toast('Erro ao gerar PDF: ' + (e.message || e));
+  }
+}
+
+/* Imprimir: gera o PDF em memória e abre o diálogo de impressão, sem baixar o arquivo */
+function imprimirPdfRelatorio() {
+  try {
+    const r = gerarPdfRelatorio();
+    if (!r) return;
+    const url = URL.createObjectURL(r.doc.output('blob'));
+
+    // Fallback: abre o PDF em nova aba já com a impressão automática
+    const abrirEmNovaAba = () => {
+      r.doc.autoPrint();
+      const w = window.open(r.doc.output('bloburl'), '_blank');
+      if (!w) toast('Permita pop-ups neste site para imprimir o relatório.');
+    };
+
+    // Preferência: iframe oculto (não abre aba nem baixa nada)
+    const antigo = document.getElementById('iframe-impressao');
+    if (antigo) antigo.remove();
+    const iframe = document.createElement('iframe');
+    iframe.id = 'iframe-impressao';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    iframe.onload = () => {
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (e) {
+          console.warn('Impressão via iframe falhou, usando nova aba.', e);
+          abrirEmNovaAba();
+        }
+      }, 400);
+    };
+    iframe.src = url;
+    document.body.appendChild(iframe);
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+  } catch (e) {
+    console.error(e);
+    toast('Erro ao preparar impressão: ' + (e.message || e));
   }
 }
 
