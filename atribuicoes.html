@@ -56,6 +56,8 @@
   .turma-card .info-troca { font-size: 10px; line-height: 1.3; font-weight: 600; color: #475569; }
   .turma-card .info-troca .motivo { font-weight: 500; color: #991b1b; }
   .turma-card .info-troca.assumiu { color: #6b21a8; }
+  .turma-card .info-troca.deixaram { color: #9a3412; }
+  .turma-card .info-troca .fase { font-weight: 500; color: var(--muted); }
   .turma-card .btn-wrap { margin-top: auto; }
   .turma-card .btn-wrap .btn { width: 100%; }
   .turma-card .texto-info { font-size: 9.5px; color: var(--muted); text-align: center; padding: 3px 0; }
@@ -418,6 +420,27 @@ function renderizar() {
   }).join('');
 }
 
+/* Histórico completo da turma, do mais antigo para o mais recente */
+function historicoOferta(classDisciplineId) {
+  return assignments
+    .filter(a => a.class_discipline_id === classDisciplineId)
+    .slice()
+    .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+}
+
+/* Uma linha do histórico: "Titular: Fulano (motivo)" ou "Substituto (Fase 2): Fulano (motivo)" */
+function linhaHistorico(a) {
+  const nome = teacherMap[a.teacher_id]?.full_name || '—';
+  let papel = 'Substituto';
+  let faseTxt = '';
+  if (a.assignment_type === 'Titular') papel = 'Titular';
+  else if (a.assignment_type === 'Carga Suplementar') faseTxt = 'Fase 2';
+  else if (a.assignment_type === 'Substituição') faseTxt = 'Fase 3';
+  const rotulo = faseTxt ? `${papel} <span class="fase">(${faseTxt})</span>` : papel;
+  const mot = a.leave_reason ? ` <span class="motivo">(${esc(a.leave_reason)})</span>` : '';
+  return `<div class="info-troca">${rotulo}: ${esc(nome)}${mot}</div>`;
+}
+
 function renderCartao(o, fase) {
   const estado = estadoOferta(o.id);
   const turma = esc(o.classes?.name || '—');
@@ -435,20 +458,25 @@ function renderCartao(o, fase) {
     const tipo = estado.assignment.assignment_type;
     if (tipo === 'Substituição') { badge = `<span class="badge badge-substituted">Subst.: ${esc(nome)}</span>`; classeEstado = 'estado-substituicao'; } 
     else { badge = `<span class="badge badge-taken">${esc(tipo)}: ${esc(nome)}</span>`; classeEstado = 'estado-atribuida'; }
-    // Turma deixada por outro professor e assumida agora: mostra também o titular anterior
-    const anteriores = assignments.filter(a => a.class_discipline_id === o.id && a.status === 'Substituído');
+    // Turma deixada por outro(s) professor(es) e assumida agora: mostra todo o histórico
+    const anteriores = historicoOferta(o.id).filter(a => a.id !== estado.assignment.id);
     if (anteriores.length) {
-      const titular = anteriores.find(a => a.assignment_type === 'Titular') || anteriores[0];
-      const nomeTit = teacherMap[titular.teacher_id]?.full_name || '—';
-      const mot = titular.leave_reason;
-      badge += `<div class="info-troca">Titular: ${esc(nomeTit)}${mot ? ` <span class="motivo">(${esc(mot)})</span>` : ''}</div><div class="info-troca assumiu">Assumiu: ${esc(nome)}</div>`;
+      badge += anteriores.map(linhaHistorico).join('') + `<div class="info-troca assumiu">Assumiu: ${esc(nome)}</div>`;
     }
     acao = `<button class="btn btn-warning btn-sm" onclick="deixar('${estado.assignment.id}')">Deixar esta turma</button>`;
   } else if (estado.status === 'Deixada') {
     const nome = teacherMap[estado.assignment.teacher_id]?.full_name || '—';
     // Turma deixada (com ou sem afastamento) e ninguém assumiu: disponível para substituição
-    const motivo = estado.afastamento ? estado.assignment.leave_reason : null;
-    badge = `<span class="badge badge-free">Disponível para substituição</span><div class="info-troca">Titular: ${esc(nome)}${motivo ? ` <span class="motivo">(${esc(motivo)})</span>` : ''}</div>`;
+    const historico = historicoOferta(o.id);
+    badge = '<span class="badge badge-free">Disponível para substituição</span>';
+    if (historico.length > 1) {
+      // Mais de um professor passou pela turma: mostra o titular original, o(s) substituto(s) e que todos saíram
+      badge += historico.map(linhaHistorico).join('');
+      badge += `<div class="info-troca deixaram">${historico.length === 2 ? 'Ambos deixaram' : 'Todos deixaram'} a turma</div>`;
+    } else {
+      const motivo = estado.afastamento ? estado.assignment.leave_reason : null;
+      badge += `<div class="info-troca">Titular: ${esc(nome)}${motivo ? ` <span class="motivo">(${esc(motivo)})</span>` : ''}</div>`;
+    }
     classeEstado = 'estado-livre';
     if (fase === 'Substituição' || fase === 'Carga Suplementar') {
       acao = `<button class="btn btn-success btn-sm" onclick="assumirSubstituto('${o.id}', '${estado.assignment.id}')">Assumir</button>`;
