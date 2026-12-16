@@ -836,6 +836,11 @@ function htmlTurmasSede(professor, info) {
   return atribuidas.concat(deixadas).join('') || '—';
 }
 
+function toggleProfSede(row) {
+  const aberto = row.nextElementSibling.classList.toggle('show');
+  row.classList.toggle('expanded', aberto);
+}
+
 function renderEscolaSede(professores) {
   dadosSede = [];
   const porEscola = {};
@@ -857,8 +862,8 @@ function renderEscolaSede(professores) {
     const escola = cache.escolas.find(e => e.id === escolaId);
     const lista = porEscola[escolaId].slice().sort((a, b) => (a.professor.full_name || '').localeCompare(b.professor.full_name || ''));
     dadosSede.push({ escolaNome: `${nomeCurto(escola?.name, escola?.short_name)} — ${escola?.name || ''}`, lista });
-    const linhas = lista.map(({ professor, info }) => `<tr><td>${esc(professor.full_name)}</td><td>${esc(professor.disciplines?.name || '—')}</td><td class="center">${info.turmas.length}</td><td class="center">${info.aulas}</td><td class="center">${info.escolas.size}</td><td>${htmlTurmasSede(professor, info)}</td></tr>`).join('');
-    return `<div class="escola-sede-bloco"><div class="escola-sede-header" onclick="toggleBloco(this)"><span><span class="seta-bloco">▶</span>${esc(nomeCurto(escola?.name, escola?.short_name))} — ${esc(escola?.name || '')}</span><span class="qtd">${lista.length} professor${lista.length > 1 ? 'es' : ''}</span></div><div class="escola-sede-body"><table><thead><tr><th>Professor</th><th>Disciplina</th><th class="center">Turmas</th><th class="center">Aulas</th><th class="center">Escolas</th><th>Turmas atribuídas / deixadas</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+    const linhas = lista.map(({ professor, info }) => `<tr class="prof-row" onclick="toggleProfSede(this)"><td><span class="toggle">▶</span>${esc(professor.full_name)}</td><td>${esc(professor.disciplines?.name || '—')}</td><td class="center">${info.turmas.length}</td><td class="center">${info.aulas}</td><td class="center">${info.escolas.size}</td></tr><tr class="detail-row"><td colspan="5"><div class="detail-inner"><h4>Turmas atribuídas / deixadas</h4>${htmlTurmasSede(professor, info)}</div></td></tr>`).join('');
+    return `<div class="escola-sede-bloco"><div class="escola-sede-header" onclick="toggleBloco(this)"><span><span class="seta-bloco">▶</span>${esc(nomeCurto(escola?.name, escola?.short_name))} — ${esc(escola?.name || '')}</span><span class="qtd">${lista.length} professor${lista.length > 1 ? 'es' : ''}</span></div><div class="escola-sede-body"><table><thead><tr><th>Professor</th><th>Disciplina</th><th class="center">Turmas</th><th class="center">Aulas</th><th class="center">Escolas</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
   }).join('');
   $('lista-escola-sede').innerHTML = html;
 }
