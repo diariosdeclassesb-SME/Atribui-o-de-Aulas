@@ -824,14 +824,29 @@ function toggleDetalhes(teacherId, row) {
   inner.innerHTML = html;
 }
 
+function ordenarOfertas(a, b) {
+  return descTurma(a).localeCompare(descTurma(b), 'pt-BR', { numeric: true });
+}
+
+function htmlTurmasSede(professor, info) {
+  const atribuidas = info.turmas.slice().sort(ordenarOfertas).map(o =>
+    `<div class="afast-turma">${esc(descTurma(o))} <span class="badge badge-ok">Atribuiu · ${esc(o.estado.assignment.assignment_type || '')}</span></div>`);
+  const deixadas = (afastadosPorProfessor[professor.id] || []).map(r =>
+    `<div class="afast-turma">${esc(descTurma(r.oferta))} <span class="badge" style="background:#fef3c7;color:#92400e;">Deixou · ${esc(r.motivo)}</span> ${r.comProfessor ? `<small>agora com ${esc(r.atribuidaA)}</small>` : '<small style="color:var(--red)">sem professor</small>'}</div>`);
+  return atribuidas.concat(deixadas).join('') || '—';
+}
+
 function renderEscolaSede(professores) {
   dadosSede = [];
   const porEscola = {};
   professores.forEach(p => {
     const info = turmasPorProfessor[p.id];
-    if (!info || !info.escolaSede || info.turmas.length === 0) return;
-    if (!porEscola[info.escolaSede]) porEscola[info.escolaSede] = [];
-    porEscola[info.escolaSede].push({ professor: p, info });
+    if (!info) return;
+    // quem deixou todas as turmas entra pela escola da turma deixada
+    const sede = info.escolaSede || (afastadosPorProfessor[p.id] || []).find(r => r.oferta?.classes?.school_id)?.oferta.classes.school_id;
+    if (!sede) return;
+    if (!porEscola[sede]) porEscola[sede] = [];
+    porEscola[sede].push({ professor: p, info });
   });
   const ids = Object.keys(porEscola).sort((a, b) => {
     const ea = cache.escolas.find(e => e.id === a); const eb = cache.escolas.find(e => e.id === b);
@@ -842,8 +857,8 @@ function renderEscolaSede(professores) {
     const escola = cache.escolas.find(e => e.id === escolaId);
     const lista = porEscola[escolaId].slice().sort((a, b) => (a.professor.full_name || '').localeCompare(b.professor.full_name || ''));
     dadosSede.push({ escolaNome: `${nomeCurto(escola?.name, escola?.short_name)} — ${escola?.name || ''}`, lista });
-    const linhas = lista.map(({ professor, info }) => `<tr><td>${esc(professor.full_name)}</td><td>${esc(professor.disciplines?.name || '—')}</td><td class="center">${info.turmas.length}</td><td class="center">${info.aulas}</td><td class="center">${info.escolas.size}</td></tr>`).join('');
-    return `<div class="escola-sede-bloco"><div class="escola-sede-header" onclick="toggleBloco(this)"><span><span class="seta-bloco">▶</span>${esc(nomeCurto(escola?.name, escola?.short_name))} — ${esc(escola?.name || '')}</span><span class="qtd">${lista.length} professor${lista.length > 1 ? 'es' : ''}</span></div><div class="escola-sede-body"><table><thead><tr><th>Professor</th><th>Disciplina</th><th class="center">Turmas</th><th class="center">Aulas</th><th class="center">Escolas</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+    const linhas = lista.map(({ professor, info }) => `<tr><td>${esc(professor.full_name)}</td><td>${esc(professor.disciplines?.name || '—')}</td><td class="center">${info.turmas.length}</td><td class="center">${info.aulas}</td><td class="center">${info.escolas.size}</td><td>${htmlTurmasSede(professor, info)}</td></tr>`).join('');
+    return `<div class="escola-sede-bloco"><div class="escola-sede-header" onclick="toggleBloco(this)"><span><span class="seta-bloco">▶</span>${esc(nomeCurto(escola?.name, escola?.short_name))} — ${esc(escola?.name || '')}</span><span class="qtd">${lista.length} professor${lista.length > 1 ? 'es' : ''}</span></div><div class="escola-sede-body"><table><thead><tr><th>Professor</th><th>Disciplina</th><th class="center">Turmas</th><th class="center">Aulas</th><th class="center">Escolas</th><th>Turmas atribuídas / deixadas</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
   }).join('');
   $('lista-escola-sede').innerHTML = html;
 }
@@ -992,8 +1007,8 @@ function exportarExcel() {
     }
 
     if (dadosSede.length) {
-      const linhasSede = [['Escola Sede', 'Professor', 'Disciplina', 'Turmas', 'Aulas', 'Escolas']];
-      dadosSede.forEach(g => g.lista.forEach(({ professor, info }) => linhasSede.push([g.escolaNome, professor.full_name, professor.disciplines?.name || '', info.turmas.length, info.aulas, info.escolas.size])));
+      const linhasSede = [['Escola Sede', 'Professor', 'Disciplina', 'Turmas', 'Aulas', 'Escolas', 'Turmas atribuídas', 'Turmas deixadas']];
+      dadosSede.forEach(g => g.lista.forEach(({ professor, info }) => linhasSede.push([g.escolaNome, professor.full_name, professor.disciplines?.name || '', info.turmas.length, info.aulas, info.escolas.size, info.turmas.slice().sort(ordenarOfertas).map(descTurma).join('; '), (afastadosPorProfessor[professor.id] || []).map(r => `${descTurma(r.oferta)} [${r.motivo}]`).join('; ')])));
       XLSX.utils.book_append_sheet(wb, planilha(linhasSede), 'Escola Sede');
     }
 
