@@ -174,10 +174,11 @@
       <button class="btn btn-secondary" onclick="gerarComprovante()">🖨️ Imprimir Comprovante</button>
     </div>
     <div class="resumo">
-      <div class="resumo-item"><div class="label">Turmas ativas</div><div class="valor" id="resumo-turmas">0</div></div>
-      <div class="resumo-item"><div class="label">Total de aulas</div><div class="valor" id="resumo-aulas">0</div></div>
+      <div class="resumo-item"><div class="label">Turmas atribuídas</div><div class="valor" id="resumo-turmas">0</div><div id="resumo-turmas-detalhe" style="font-size:12px; color:var(--muted);"></div></div>
+      <div class="resumo-item"><div class="label">Total de aulas</div><div class="valor" id="resumo-aulas">0</div><div id="resumo-aulas-detalhe" style="font-size:12px; color:var(--muted);"></div></div>
       <div class="resumo-item"><div class="label">Escolas</div><div class="valor" id="resumo-escolas">0</div></div>
     </div>
+    <div id="resumo-saida" style="display:none; margin-top:12px; padding:10px 12px; border-radius:6px; background:#fef3c7; color:#92400e; font-size:14px;"></div>
   </div>
 
   <div class="card">
@@ -507,11 +508,34 @@ function renderizarResumo(profId) {
     elJornada.style.display = 'none';
   }
 
-  const ativas = assignments.filter(a => a.teacher_id === profId && a.status === 'Ativo');
-  const ofertasDoProf = ativas.map(a => ofertas.find(o => o.id === a.class_discipline_id)).filter(Boolean);
-  $('resumo-turmas').textContent = ofertasDoProf.length;
-  $('resumo-aulas').textContent = ofertasDoProf.reduce((s, o) => s + (o.lesson_count || 0), 0);
-  $('resumo-escolas').textContent = new Set(ofertasDoProf.map(o => o.classes?.school_id).filter(Boolean)).size;
+  /* Conta tudo o que o professor pegou na atribuição, mesmo o que deixou depois.
+     Cada turma entra uma única vez; se houver registro ativo, ele prevalece. */
+  const porTurma = new Map();
+  assignments
+    .filter(a => a.teacher_id === profId && ['Ativo', 'Deixou a turma', 'Deixou para Afastamento', 'Substituído'].includes(a.status))
+    .forEach(a => {
+      if (!porTurma.has(a.class_discipline_id) || a.status === 'Ativo') porTurma.set(a.class_discipline_id, a);
+    });
+
+  const itens = [...porTurma.values()]
+    .map(a => ({ a, o: ofertas.find(o => o.id === a.class_discipline_id) }))
+    .filter(i => i.o);
+  const deixadas = itens.filter(i => i.a.status !== 'Ativo');
+  const somaAulas = lista => lista.reduce((s, i) => s + (i.o.lesson_count || 0), 0);
+  const aulasDeixadas = somaAulas(deixadas);
+
+  $('resumo-turmas').textContent = itens.length;
+  $('resumo-aulas').textContent = somaAulas(itens);
+  $('resumo-escolas').textContent = new Set(itens.map(i => i.o.classes?.school_id).filter(Boolean)).size;
+
+  $('resumo-turmas-detalhe').textContent = deixadas.length ? `Em vigor: ${itens.length - deixadas.length} · Deixadas: ${deixadas.length}` : '';
+  $('resumo-aulas-detalhe').textContent = deixadas.length ? `Em vigor: ${somaAulas(itens) - aulasDeixadas} · Deixadas: ${aulasDeixadas}` : '';
+
+  const motivos = [...new Set(deixadas.map(i => i.a.leave_reason).filter(Boolean))];
+  $('resumo-saida').style.display = deixadas.length ? 'block' : 'none';
+  $('resumo-saida').textContent = !deixadas.length ? ''
+    : motivos.length ? 'Professor participou da atribuição e deixou aulas por afastamento: ' + motivos.join(', ')
+    : 'Professor participou da atribuição e deixou aulas.';
 }
 
 /* ===== AJUSTADO: 1 minuto (60000 ms) e reinício do timer a cada ação ===== */
@@ -726,7 +750,7 @@ function gerarComprovante() {
       if (afastamento) situacao = 'Afastamento: ' + (a.leave_reason || 'motivo não informado');
       else if (a.status === 'Substituído') {
         const sub = teacherMap[a.substituted_by_teacher_id]?.full_name;
-        situacao = 'Deixou a turma' + (sub ? ' (assumida por ' + sub + ')' : ' (já assumida por substituto)');
+        situacao = (a.leave_reason ? 'Afastamento: ' + a.leave_reason : 'Deixou a turma') + (sub ? ' (assumida por ' + sub + ')' : ' (já assumida por substituto)');
       }
       return { ...o, tipo: a.assignment_type, situacao, deixada: true };
     })
